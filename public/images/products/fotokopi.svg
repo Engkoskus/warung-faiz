@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Ilustrasi produk WARUNG FAIZ">
+<defs>
+  <linearGradient id="bg-fotokopi" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff1e3"/><stop offset="1" stop-color="#ffd6b0"/>
+  </linearGradient>
+  <linearGradient id="gloss-fotokopi" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#ffffff" stop-opacity=".15"/>
+  </linearGradient>
+  <filter id="shadow-fotokopi" x="-30%" y="-30%" width="160%" height="180%">
+    <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#0f2438" flood-opacity=".18"/>
+  </filter>
+</defs>
+<rect width="640" height="480" rx="32" fill="url(#bg-fotokopi)"/>
+<circle cx="548" cy="76" r="118" fill="#f97316" opacity=".12"/>
+<circle cx="76" cy="410" r="92" fill="#f97316" opacity=".1"/>
+<path d="M36 120c80-54 120-8 174-48" fill="none" stroke="#f97316" stroke-width="2" stroke-dasharray="2 10" opacity=".5"/>
+
+<ellipse cx="320" cy="406" rx="168" ry="24" fill="#0f2438" opacity=".10"/>
+<g filter="url(#shadow-fotokopi)"><g transform="rotate(-6 320 250)">
+    <rect x="190" y="148" width="250" height="312" rx="14" fill="#e7eef4"/>
+    <rect x="176" y="130" width="250" height="312" rx="14" fill="#ffffff" stroke="#cfdae5" stroke-width="2"/>
+    <rect x="202" y="160" width="92" height="10" rx="5" fill="#0f2438" opacity=".8"/>
+    <g fill="#cfdae5">
+      <rect x="202" y="196" width="196" height="8" rx="4"/><rect x="202" y="216" width="196" height="8" rx="4"/>
+      <rect x="202" y="236" width="150" height="8" rx="4"/><rect x="202" y="268" width="196" height="8" rx="4"/>
+      <rect x="202" y="288" width="170" height="8" rx="4"/><rect x="202" y="320" width="196" height="8" rx="4"/>
+      <rect x="202" y="340" width="110" height="8" rx="4"/>
+    </g>
+    <rect x="202" y="378" width="62" height="22" rx="6" fill="#fdba74"/>
+  </g>
+  <g transform="translate(402 268)">
+    <rect x="0" y="0" width="92" height="118" rx="14" fill="#0f2438"/>
+    <rect x="16" y="18" width="60" height="60" rx="8" fill="#fff7ed"/>
+    <path d="M34 48h36M52 30v36" stroke="#f97316" stroke-width="8" stroke-linecap="round"/>
+    <rect x="16" y="90" width="44" height="8" rx="4" fill="#7893ad"/>
+  </g></g>
+<g fill="#f97316" opacity=".55">
+  <circle cx="510" cy="378" r="5"/><circle cx="530" cy="396" r="3"/><circle cx="494" cy="404" r="3"/>
+  <circle cx="104" cy="126" r="4"/><circle cx="86" cy="146" r="2.5"/>
+</g>
+</svg>

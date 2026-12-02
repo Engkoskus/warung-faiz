@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WARUNG FAIZ">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb923c"/><stop offset="1" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#lg)"/>
+  <path d="M14 25h36l-3-9H17z" fill="#fff7ed"/>
+  <path d="M16 25h32v6c0 9-7 16-16 16S16 40 16 31z" fill="#0f2438"/>
+  <path d="M24 34c4-7 12-7 16 0" fill="none" stroke="#f97316" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="46" cy="18" r="3.5" fill="#fde68a"/>
+</svg>

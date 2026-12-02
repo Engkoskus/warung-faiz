@@ -1,0 +1,28 @@
+# dependencies
+node_modules/
+.pnpm-store/
+.npm-cache/
+
+# next.js
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# local database, uploads and test artifacts
+.data/
+test-results/
+playwright-report/
+artifacts/
+
+# environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# misc
+.DS_Store
+Thumbs.db
+*.log

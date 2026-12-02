@@ -1,0 +1,174 @@
+import { z } from "zod";
+import { normalizeWhatsapp } from "@/lib/utils";
+
+const phoneSchema = z
+  .string()
+  .trim()
+  .min(8, "Nomor WhatsApp wajib diisi.")
+  .max(24, "Nomor WhatsApp terlalu panjang.")
+  .refine((value) => {
+    const normalized = normalizeWhatsapp(value);
+    return /^628\d{7,12}$/.test(normalized);
+  }, "Nomor WhatsApp tidak valid. Contoh: 0821 2996 0218.");
+
+export const printingSpecSchema = z.object({
+  paperSize: z.string().trim().max(80).optional(),
+  material: z.string().trim().max(80).optional(),
+  colorMode: z.string().trim().max(80).optional(),
+  sides: z.string().trim().max(80).optional(),
+  finishing: z.string().trim().max(80).optional(),
+  designNotes: z.string().trim().max(500).optional(),
+});
+
+export const checkoutItemSchema = z.object({
+  productId: z.string().trim().min(1).max(80),
+  variantId: z.string().trim().max(80).nullable().optional(),
+  quantity: z.number().int().min(1).max(99),
+  note: z.string().trim().max(300).nullable().optional(),
+  printingSpec: printingSpecSchema.nullable().optional(),
+  uploadId: z.string().trim().max(80).nullable().optional(),
+});
+
+export const checkoutSchema = z
+  .object({
+    name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(80),
+    whatsapp: phoneSchema,
+    shippingMethod: z.enum(["pickup", "delivery"]),
+    paymentMethod: z.enum(["transfer", "qris", "cash"]),
+    address: z.string().trim().max(400).nullable().optional(),
+    notes: z.string().trim().max(500).nullable().optional(),
+    items: z
+      .array(checkoutItemSchema)
+      .min(1, "Keranjang masih kosong.")
+      .max(30, "Maksimal 30 baris produk per pesanan."),
+    agreeEstimate: z.boolean().optional(),
+    website: z.string().max(0).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.shippingMethod === "delivery" && (!data.address || data.address.length < 10)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["address"],
+        message: "Alamat pengiriman minimal 10 karakter.",
+      });
+    }
+    const hasPrinting = data.items.some((item) => item.printingSpec);
+    if (hasPrinting && data.agreeEstimate !== true) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["agreeEstimate"],
+        message: "Konfirmasi bahwa harga cetak bersifat estimasi.",
+      });
+    }
+  });
+
+export type CheckoutInput = z.infer<typeof checkoutSchema>;
+
+export const trackOrderSchema = z.object({
+  orderNumber: z.string().trim().min(4).max(40),
+  whatsapp: phoneSchema,
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().email("Format email tidak valid.").max(120),
+  password: z.string().min(1).max(200),
+});
+
+export const statusUpdateSchema = z.object({
+  status: z.string().min(3).max(40),
+  note: z.string().trim().max(300).optional(),
+});
+
+export const orderNoteSchema = z.object({
+  adminNote: z.string().trim().max(1000).optional(),
+  designStatus: z.enum(["not_required", "pending", "approved", "revision"]).optional(),
+  priceStatus: z.enum(["not_required", "pending", "confirmed"]).optional(),
+});
+
+export const paymentSchema = z.object({
+  amount: z.coerce.number().int().min(1, "Nominal harus lebih dari 0."),
+  method: z.enum(["transfer", "qris", "cash"]),
+  status: z.enum(["pending", "verified", "rejected", "refunded"]).default("pending"),
+  reference: z.string().trim().max(120).optional(),
+  notes: z.string().trim().max(500).optional(),
+});
+
+export const deliverySchema = z.object({
+  courierName: z.string().trim().max(80).optional(),
+  trackingNumber: z.string().trim().max(80).optional(),
+  notes: z.string().trim().max(300).optional(),
+  markShipped: z.boolean().optional(),
+  markDelivered: z.boolean().optional(),
+});
+
+export const categorySchema = z.object({
+  name: z.string().trim().min(2).max(60),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(80)
+    .regex(/^[a-z0-9-]+$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung."),
+  description: z.string().trim().max(300).optional(),
+  kind: z.enum(["printing", "snack"]),
+  icon: z.string().trim().max(40).optional(),
+  sortOrder: z.coerce.number().int().min(0).max(999).default(0),
+  isActive: z.boolean().default(true),
+});
+
+const variantInputSchema = z.object({
+  id: z.string().trim().max(80).optional(),
+  name: z.string().trim().min(1).max(60),
+  variantType: z.string().trim().max(40).default("Varian"),
+  priceDelta: z.coerce.number().int().min(-1_000_000).max(10_000_000).default(0),
+  stock: z.coerce.number().int().min(0).max(1_000_000).default(0),
+  sku: z.string().trim().max(60).optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const productSchema = z.object({
+  name: z.string().trim().min(2, "Nama produk minimal 2 karakter.").max(120),
+  slug: z
+    .string()
+    .trim()
+    .min(2)
+    .max(100)
+    .regex(/^[a-z0-9-]+$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung."),
+  description: z.string().trim().min(10, "Deskripsi minimal 10 karakter.").max(3000),
+  kind: z.enum(["printing", "snack"]),
+  categoryId: z.string().trim().min(1, "Kategori wajib dipilih."),
+  price: z.coerce.number().int().min(0).max(100_000_000),
+  compareAtPrice: z.coerce.number().int().min(0).max(100_000_000).nullable().optional(),
+  costPrice: z.coerce.number().int().min(0).max(100_000_000).default(0),
+  unit: z.string().trim().min(1).max(20).default("pcs"),
+  imageUrl: z.string().trim().max(500).optional(),
+  stock: z.coerce.number().int().min(0).max(1_000_000).default(0),
+  sku: z.string().trim().max(60).optional(),
+  minOrder: z.coerce.number().int().min(1).max(1000).default(1),
+  isActive: z.boolean().default(true),
+  isFeatured: z.boolean().default(false),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+  variants: z.array(variantInputSchema).max(50).default([]),
+});
+
+export const stockUpdateSchema = z.object({
+  productId: z.string().trim().min(1),
+  variantId: z.string().trim().nullable().optional(),
+  stock: z.coerce.number().int().min(0).max(1_000_000),
+});
+
+export const settingsSchema = z.object({
+  storeName: z.string().trim().min(2).max(80),
+  slogan: z.string().trim().min(2).max(160),
+  whatsapp: phoneSchema,
+  address: z.string().trim().max(300).optional(),
+  mapsUrl: z.string().trim().max(500).optional(),
+  operationalHours: z.string().trim().max(160).optional(),
+  bankName: z.string().trim().max(80).optional(),
+  bankAccountNumber: z.string().trim().max(60).optional(),
+  bankAccountName: z.string().trim().max(100).optional(),
+  qrisImageUrl: z.string().trim().max(500).optional(),
+  deliveryFee: z.coerce.number().int().min(0).max(1_000_000),
+  minOrder: z.coerce.number().int().min(0).max(10_000_000),
+  announcement: z.string().trim().max(300).optional(),
+});
