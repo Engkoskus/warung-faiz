@@ -166,6 +166,21 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Alamat toko + jam buka ditambahkan
+
+-   **Alamat:** `Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556`
+-   **Jam buka:** `Senin - Minggu pukul 08.00 - 21.00 WIB`
+-   **Penyimpanan:** field `store_settings.address` dan `store_settings.operational_hours`.
+-   **File dibuat/diubah:**
+    -   `supabase/migrations/0005_store_location.sql` (baru): insert/update alamat + jam buka tanpa mengubah pengaturan lain.
+    -   `scripts/migrate.ts`: menerapkan `0005_store_location.sql`.
+    -   `lib/db/seed.ts`: seed alamat + jam buka untuk database baru; pengaturan admin yang sudah ada tidak ditimpa oleh seed.
+    -   `lib/data/catalog.ts`: fallback alamat + jam buka bila baris settings tidak ada.
+-   **Tampil di:** halaman `/kontak`, footer, dan admin `/admin/pengaturan`; bisa diedit manual di admin.
+-   **Cara update database yang sudah jalan:** `npm run db:migrate`.
+-   **Uji browser nyata:** menyimpan melalui form admin lulus; alamat + jam buka tampil di `/kontak`.
+-   **Verifikasi:** `npm run verify` --- typecheck lulus, 21 test lulus, build lulus.
+
 ### 2026-12-02 --- Uji upload browser + pembersihan file yatim
 
 -   **Tahap:** 8, 14, dan 15.

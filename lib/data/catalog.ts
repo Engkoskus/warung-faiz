@@ -251,9 +251,10 @@ export async function getStoreSettings(): Promise<StoreSettings> {
       storeName: "WARUNG FAIZ",
       slogan: "Pesan Mudah, Belanja Praktis.",
       whatsapp: "6282129960218",
-      address: null,
+      address:
+        "Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556",
       mapsUrl: null,
-      operationalHours: null,
+      operationalHours: "Senin - Minggu pukul 08.00 - 21.00 WIB",
       bankName: null,
       bankAccountNumber: null,
       bankAccountName: null,

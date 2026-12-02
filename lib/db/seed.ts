@@ -406,8 +406,14 @@ export async function seedIfEmpty(
   );
   if (Number(settings[0]?.count ?? 0) === 0) {
     await sql.query(
-      `insert into store_settings (id, whatsapp, delivery_fee) values ('default', $1, 0)`,
-      [normalizeWhatsapp(process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6282129960218")]
+      `insert into store_settings
+        (id, whatsapp, delivery_fee, address, operational_hours)
+       values ('default', $1, 0, $2, $3)`,
+      [
+        normalizeWhatsapp(process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6282129960218"),
+        "Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556",
+        "Senin - Minggu pukul 08.00 - 21.00 WIB",
+      ]
     );
   }
 }
@@ -478,8 +484,8 @@ async function seedCatalog(sql: SqlClient): Promise<void> {
   );
   await sql.query(
     `insert into store_settings
-      (id, store_name, slogan, whatsapp, delivery_fee, min_order, announcement)
-     values ('default', $1, $2, $3, 0, 0, $4)
+      (id, store_name, slogan, whatsapp, delivery_fee, min_order, announcement, address, operational_hours)
+     values ('default', $1, $2, $3, 0, 0, $4, $5, $6)
      on conflict (id) do update set
        whatsapp = excluded.whatsapp,
        announcement = coalesce(store_settings.announcement, excluded.announcement)`,
@@ -488,6 +494,8 @@ async function seedCatalog(sql: SqlClient): Promise<void> {
       "Pesan Mudah, Belanja Praktis.",
       whatsapp,
       "Selamat datang di WARUNG FAIZ. Semua pesanan dikonfirmasi melalui WhatsApp.",
+      "Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556",
+      "Senin - Minggu pukul 08.00 - 21.00 WIB",
     ]
   );
 }

@@ -21,6 +21,7 @@ async function main(): Promise<void> {
   // Skema inti + constraint tambahan berlaku untuk PGlite lokal maupun Postgres.
   await applyMigration((schema) => sql.execute(schema), "0001_schema.sql");
   await applyMigration((schema) => sql.execute(schema), "0004_constraints.sql");
+  await applyMigration((schema) => sql.execute(schema), "0005_store_location.sql");
 
   // RLS membutuhkan Supabase Auth (auth.uid()) dan role Supabase, jadi hanya
   // dijalankan eksplisit pada mode Supabase.
