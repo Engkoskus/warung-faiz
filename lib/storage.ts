@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { createClient } from "@supabase/supabase-js";
 import { getSql } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 
@@ -55,16 +54,6 @@ export interface StoredUpload {
   storagePath: string;
 }
 
-function supabaseStorageConfig():
-  | { url: string; key: string; bucket: string }
-  | null {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const bucket = process.env.STORAGE_BUCKET ?? "order-files";
-  if (!url || !key) return null;
-  return { url, key, bucket };
-}
-
 export async function saveUploadedFile(file: File): Promise<StoredUpload> {
   if (!file || typeof file.arrayBuffer !== "function") {
     throw new AppError("File tidak valid.", 400);
@@ -98,57 +87,25 @@ export async function saveUploadedFile(file: File): Promise<StoredUpload> {
     .replace(/[^\w.\-() ]+/g, "_")
     .slice(0, 120);
   const sha256 = createHash("sha256").update(buffer).digest("hex");
-  const sql = await getSql();
+  const storagePath = `${id}${ext}`;
+  const dir = uploadDir();
 
-  const remote = supabaseStorageConfig();
-  let storagePath: string;
+  fs.mkdirSync(dir, { recursive: true });
+  await fs.promises.writeFile(path.join(dir, storagePath), buffer, {
+    flag: "wx",
+  });
 
-  if (remote) {
-    storagePath = `orders/${new Date().toISOString().slice(0, 7)}/${id}${ext}`;
-    const supabase = createClient(remote.url, remote.key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { error } = await supabase.storage
-      .from(remote.bucket)
-      .upload(storagePath, buffer, {
-        contentType: mime,
-        upsert: false,
-      });
-    if (error) {
-      throw new AppError(
-        "Gagal mengunggah file ke penyimpanan. Coba lagi.",
-        502,
-        "STORAGE_ERROR"
-      );
-    }
-    try {
-      await sql.query(
-        `insert into uploaded_files
-          (id, original_name, storage_path, mime_type, size_bytes, sha256)
-         values ($1,$2,$3,$4,$5,$6)`,
-        [id, safeName, storagePath, mime, buffer.length, sha256]
-      );
-    } catch (error) {
-      await supabase.storage.from(remote.bucket).remove([storagePath]);
-      throw error;
-    }
-  } else {
-    storagePath = `${id}${ext}`;
-    fs.mkdirSync(uploadDir(), { recursive: true });
-    await fs.promises.writeFile(path.join(uploadDir(), storagePath), buffer, {
-      flag: "wx",
-    });
-    try {
-      await sql.query(
-        `insert into uploaded_files
-          (id, original_name, storage_path, mime_type, size_bytes, sha256)
-         values ($1,$2,$3,$4,$5,$6)`,
-        [id, safeName, storagePath, mime, buffer.length, sha256]
-      );
-    } catch (error) {
-      await fs.promises.unlink(path.join(uploadDir(), storagePath)).catch(() => {});
-      throw error;
-    }
+  try {
+    const sql = await getSql();
+    await sql.query(
+      `insert into uploaded_files
+        (id, original_name, storage_path, mime_type, size_bytes, sha256)
+       values ($1,$2,$3,$4,$5,$6)`,
+      [id, safeName, storagePath, mime, buffer.length, sha256]
+    );
+  } catch (error) {
+    await fs.promises.unlink(path.join(dir, storagePath)).catch(() => {});
+    throw error;
   }
 
   return {
@@ -176,8 +133,7 @@ export async function getFileForAuthorizedAccess(
     sizeBytes: number;
     orderId: string | null;
   };
-  redirectUrl?: string;
-  localPath?: string;
+  localPath: string;
 }> {
   const sql = await getSql();
   const rows = await sql.query<Record<string, unknown>>(
@@ -201,7 +157,7 @@ export async function getFileForAuthorizedAccess(
 
   if (!authorized) throw new AppError("Akses file ditolak.", 403);
 
-  const base = {
+  const file = {
     id: String(row.id),
     originalName: String(row.originalName),
     storagePath: String(row.storagePath),
@@ -210,25 +166,11 @@ export async function getFileForAuthorizedAccess(
     orderId: (row.orderId as string | null) ?? null,
   };
 
-  const remote = supabaseStorageConfig();
-  if (remote) {
-    const supabase = createClient(remote.url, remote.key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const { data, error } = await supabase.storage
-      .from(remote.bucket)
-      .createSignedUrl(base.storagePath, 60);
-    if (error || !data?.signedUrl) {
-      throw new AppError("Gagal menyiapkan akses file.", 502);
-    }
-    return { file: base, redirectUrl: data.signedUrl };
-  }
-
-  const localPath = path.join(uploadDir(), path.basename(base.storagePath));
+  const localPath = path.join(uploadDir(), path.basename(file.storagePath));
   if (!fs.existsSync(localPath)) {
     throw new AppError("File tidak tersedia di penyimpanan.", 404);
   }
-  return { file: base, localPath };
+  return { file, localPath };
 }
 
 export async function listOrderFiles(orderId: string) {

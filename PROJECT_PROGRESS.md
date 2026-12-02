@@ -166,6 +166,32 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Penyimpanan file selalu lokal (tanpa Supabase Storage)
+
+-   **Tahap:** 8, 10, dan 14.
+-   **File dibuat/diubah:**
+    -   `lib/storage.ts`: menghapus cabang Supabase Storage; file pelanggan selalu ditulis ke `.data/uploads`.
+    -   `lib/product-images.ts` (baru): validasi dan penyimpanan gambar produk lokal di `.data/product-images`.
+    -   `app/api/admin/product-image/route.ts` (baru): unggah gambar produk, khusus admin.
+    -   `app/api/product-images/[name]/route.ts` (baru): menyajikan gambar produk lokal.
+    -   `app/api/files/[id]/route.ts`: hanya membaca file lokal.
+    -   `components/admin/product-form.tsx`: input unggah gambar + pratinjau, URL tetap bisa dipakai.
+    -   `.env.example`: menegaskan `SUPABASE_SERVICE_ROLE_KEY`/`STORAGE_BUCKET` tidak dipakai.
+    -   `tests/unit/product-images.test.ts` (baru): 2 test penyimpanan lokal dan validasi gambar.
+-   **Ringkasan perubahan:**
+    -   File upload pelanggan **tidak lagi dikirim ke Supabase Storage**, meskipun environment Supabase terisi.
+    -   Gambar produk baru dapat diunggah langsung dari panel admin dan disimpan di disk lokal server.
+    -   Metadata file tetap dicatat di database untuk menghubungkan file dengan pesanan/produk.
+    -   Lokasi penyimpanan: `.data/uploads` dan `.data/product-images` (sudah diabaikan Git).
+-   **Perintah pengujian dan hasil:**
+    -   `npm run typecheck` --- lulus.
+    -   `npm test` --- **21 test lulus, 0 gagal**.
+    -   `npm run build` --- lulus; route `/api/admin/product-image` dan `/api/product-images/[name]` terdaftar.
+-   **Catatan penting:**
+    -   Penyimpanan lokal memerlukan disk yang persisten. Pada platform serverless seperti Vercel, file lokal bisa hilang saat instance didaur ulang; gunakan VPS/hosting dengan volume persisten jika file harus permanen.
+    -   Metadata masih berada di database yang dikonfigurasi. Jika ingin database juga lokal, jangan isi `DATABASE_URL` agar aplikasi memakai PGlite di `.data/pglite`.
+-   **Tahap berikutnya:** uji unggah gambar produk dan file pelanggan lewat browser, lalu audit pembersihan file lama/orphan.
+
 ### 2026-12-02 --- Pemulihan nomor pesanan pelanggan
 
 -   **Tahap:** 7 dan 14 (tracking pelanggan dan pengujian).

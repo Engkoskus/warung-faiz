@@ -21,14 +21,7 @@ export async function GET(
       orderToken: search.get("token"),
     });
 
-    if (access.redirectUrl) {
-      return NextResponse.redirect(access.redirectUrl, {
-        status: 302,
-        headers: { "Cache-Control": "no-store" },
-      });
-    }
-
-    const data = await fs.promises.readFile(access.localPath as string);
+    const data = await fs.promises.readFile(access.localPath);
     const safeName = access.file.originalName.replace(/["\r\n]/g, "_");
     return new NextResponse(new Uint8Array(data), {
       status: 200,

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ImageIcon, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { saveProductFormAction } from "@/app/admin/actions";
 import type { Category, Product } from "@/lib/types";
+import { safeImageUrl } from "@/lib/utils";
 
 interface VariantRow {
   id?: string;
@@ -37,6 +38,39 @@ export function ProductForm({
 }) {
   const [kind, setKind] = useState(product?.kind ?? "snack");
   const [variants, setVariants] = useState<VariantRow[]>(initialVariants(product));
+  const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
+  const [imageUploading, setImageUploading] = useState(false);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const previewImage = safeImageUrl(imageUrl);
+
+  async function uploadImage(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImageUploading(true);
+    setImageError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/admin/product-image", {
+        method: "POST",
+        body: form,
+      });
+      const data = (await res.json().catch(() => null)) as {
+        url?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !data?.url) {
+        setImageError(data?.error ?? "Gagal mengunggah gambar.");
+        return;
+      }
+      setImageUrl(data.url);
+    } catch {
+      setImageError("Tidak dapat mengunggah gambar. Periksa koneksi.");
+    } finally {
+      setImageUploading(false);
+      event.target.value = "";
+    }
+  }
 
   function updateVariant(index: number, patch: Partial<VariantRow>) {
     setVariants((current) =>
@@ -107,9 +141,50 @@ export function ProductForm({
             <label className="admin-label" htmlFor="product-description">Deskripsi</label>
             <textarea id="product-description" name="description" className="admin-input min-h-24" defaultValue={product?.description ?? ""} required minLength={10} maxLength={3000} />
           </div>
-          <div className="sm:col-span-2">
-            <label className="admin-label" htmlFor="product-image">URL gambar</label>
-            <input id="product-image" name="imageUrl" className="admin-input" defaultValue={product?.imageUrl ?? ""} placeholder="/images/products/contoh.svg atau https://…" maxLength={500} />
+          <div className="sm:col-span-2 rounded-xl border border-ink-100 p-3">
+            <label className="admin-label" htmlFor="product-image">Gambar produk (disimpan lokal)</label>
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start">
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-100 bg-ink-50 text-ink-300">
+                {previewImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={previewImage} alt="Pratinjau gambar produk" className="h-full w-full object-cover" />
+                ) : (
+                  <ImageIcon className="h-7 w-7" />
+                )}
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <label className="btn btn-outline btn-sm inline-flex cursor-pointer">
+                  {imageUploading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Upload className="h-3.5 w-3.5" />
+                  )}
+                  {imageUploading ? "Mengunggah…" : "Pilih gambar"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    onChange={uploadImage}
+                    disabled={imageUploading}
+                  />
+                </label>
+                <input
+                  id="product-image"
+                  name="imageUrl"
+                  className="admin-input"
+                  value={imageUrl}
+                  onChange={(event) => setImageUrl(event.target.value)}
+                  placeholder="/images/products/contoh.svg atau /api/product-images/…"
+                  maxLength={500}
+                />
+                <p className="hint">
+                  JPG, PNG, atau WebP maksimal 5 MB. File disimpan di penyimpanan
+                  lokal server, bukan Supabase Storage. URL manual juga tetap bisa
+                  dipakai.
+                </p>
+                {imageError && <p className="text-[0.68rem] font-semibold text-red-600">{imageError}</p>}
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -210,7 +285,7 @@ export function ProductForm({
       </section>
 
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="btn btn-primary">
+        <button type="submit" className="btn btn-primary" disabled={imageUploading}>
           {product ? "Simpan perubahan" : "Buat produk"}
         </button>
         <Link href="/admin/produk" className="btn btn-outline">
