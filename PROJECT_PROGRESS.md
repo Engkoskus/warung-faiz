@@ -166,6 +166,30 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Uji upload browser + pembersihan file yatim
+
+-   **Tahap:** 8, 14, dan 15.
+-   **Hasil uji browser nyata (Playwright Chrome):**
+    -   Login admin lulus tanpa menampilkan kredensial.
+    -   Upload gambar produk dari form admin → `.data/product-images/<uuid>.png`, pratinjau lokal lulus, API gambar status 200.
+    -   Upload file pelanggan `PDF` → `.data/uploads/<uuid>.pdf`, metadata DB lulus.
+    -   File pelanggan tanpa izin ditolak `403`; admin dapat membuka; `?download=1` menghasilkan `Content-Disposition: attachment` dengan nama asli.
+    -   Upload gambar tanpa login ditolak `401`; upload origin asing ditolak `403`; path traversal gambar ditolak.
+    -   Seluruh smoke Playwright yang dibuat temporer lulus dan artifact test dibersihkan.
+-   **Pembersihan file yatim ditambahkan:**
+    -   `lib/storage-maintenance.ts` (baru): scan aman, hanya file tidak terpakai/unggahan `order_id IS NULL` yang lebih lama dari 24 jam; file masih baru, file terhubung produk/pesanan, dan metadata tanpa file tidak dihapus; juga mengecek `order_items.uploaded_file_id`.
+    -   `scripts/cleanup-storage.ts` direfactor memakai `lib/storage-maintenance.ts`. `npm run storage:cleanup` = dry-run; `npm run storage:cleanup:apply` = hapus. `--hours=N` mengubah batas umur. Untuk PGlite lokal, jalankan saat server dev berhenti.
+    -   `app/admin/actions.ts`: `cleanupStorageAction` admin-only.
+    -   `app/admin/(panel)/pengaturan/page.tsx`: kartu **Penyimpanan file**, jumlah kandidat, path lokal, tombol **Bersihkan file yatim**.
+    -   Penggantian gambar produk otomatis meninggalkan file lama tidak terpakai; file lama hilang setelah >24 jam saat pembersihan dijalankan.
+-   **Hasil uji pembersihan:**
+    -   Browser admin: gambar yatim + file upload tanpa metadata >24 jam dihapus; banner hasil tampil.
+    -   Uji terpisah pada PGlite temporer: unggahan yatim lama + metadata dihapus; temp directory dibersihkan.
+-   **Perintah pengujian dan hasil:** `npm run verify` --- **typecheck lulus, 21 test lulus, build lulus**.
+-   **Catatan penting:** database PGlite lokal sempat rusak karena proses dev dihentikan paksa saat uji. Folder rusak dibackup di `C:\\Users\\enda\\Desktop\\warung-faiz-db-rusak-20261202-1446`, database lokal `.data/pglite` dibuat ulang + seed, file `.data/uploads` dan `.data/product-images` tidak sengaja dihapus. Hindari membunuh proses PGlite; pakai Ctrl+C. Jangan jalankan script PGlite bersamaan dengan server dev pada database yang sama.
+-   **Tahap berikutnya:** security review lanjutan (origin/CSRF, rate limit, sesi, Supabase RLS) dan QA PWA/mobile.
+-   **Masalah tersisa:** metadata tanpa file hanya dilaporkan, tidak otomatis dihapus; pembersihan tetap manual/admin, bukan cron.
+
 ### 2026-12-02 --- Skema database diperketat dan file bisa diunduh
 
 -   **Tahap:** 6, 8, dan 14.

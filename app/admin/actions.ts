@@ -28,6 +28,7 @@ import {
 } from "@/lib/auth/session";
 import { AppError } from "@/lib/errors";
 import { rateLimit } from "@/lib/server/http";
+import { cleanupStorage } from "@/lib/storage-maintenance";
 import {
   categorySchema,
   loginSchema,
@@ -342,4 +343,20 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
   revalidatePath("/");
   revalidatePath("/kontak");
   redirect("/admin/pengaturan?ok=Pengaturan%20disimpan.");
+}
+
+export async function cleanupStorageAction(): Promise<void> {
+  await currentAdminOrRedirect();
+  let result: Awaited<ReturnType<typeof cleanupStorage>>;
+  try {
+    result = await cleanupStorage({ apply: true, graceHours: 24 });
+  } catch (error) {
+    errorRedirect("/admin/pengaturan", error);
+  }
+  revalidatePath("/admin/pengaturan");
+  const message =
+    result.deletedImages + result.deletedUploads + result.deletedRows === 0
+      ? "Tidak ada file yatim yang perlu dibersihkan."
+      : `Pembersihan selesai: ${result.deletedImages} gambar, ${result.deletedUploads} file upload, ${result.deletedRows} metadata.`;
+  redirect(`/admin/pengaturan?ok=${encodeURIComponent(message)}`);
 }

@@ -1,5 +1,7 @@
+import { Trash2 } from "lucide-react";
 import { getStoreSettings } from "@/lib/data/catalog";
-import { saveSettingsAction } from "@/app/admin/actions";
+import { cleanupStorageAction, saveSettingsAction } from "@/app/admin/actions";
+import { cleanupStorage } from "@/lib/storage-maintenance";
 import { Banner, PageHeader } from "@/components/admin/ui";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +18,10 @@ export default async function AdminSettingsPage({
   const ok = one(search.ok);
   const error = one(search.error);
   const settings = await getStoreSettings();
+  const cleanupPreview = await cleanupStorage({ apply: false, graceHours: 24 });
+  const cleanupCount = cleanupPreview.actions.filter(
+    (action) => !action.startsWith("PERINGATAN")
+  ).length;
 
   return (
     <div>
@@ -108,6 +114,43 @@ export default async function AdminSettingsPage({
 
         <button type="submit" className="btn btn-primary">Simpan pengaturan</button>
       </form>
+
+      <section className="admin-card mt-4 p-4 sm:p-5">
+        <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink-900">
+          <Trash2 className="h-4 w-4 text-brand-600" /> Penyimpanan file
+        </h2>
+        <p className="mt-1 text-xs text-ink-500">
+          File pelanggan dan gambar produk disimpan lokal di server. Pembersihan
+          hanya menghapus file yang tidak lagi terhubung ke produk/pesanan dan
+          sudah lebih lama dari 24 jam.
+        </p>
+        <div className="mt-3 grid gap-2 rounded-xl bg-ink-50 p-3 text-xs text-ink-600 sm:grid-cols-2">
+          <p>
+            File pelanggan: <code className="font-bold">.data/uploads</code>
+          </p>
+          <p>
+            Gambar produk: <code className="font-bold">.data/product-images</code>
+          </p>
+          <p>
+            File yatim siap dibersihkan:{" "}
+            <strong className="text-ink-900">{cleanupCount}</strong>
+          </p>
+          {cleanupPreview.missingFiles > 0 && (
+            <p className="font-semibold text-amber-700">
+              Metadata tanpa file: {cleanupPreview.missingFiles}
+            </p>
+          )}
+        </div>
+        <form action={cleanupStorageAction} className="mt-3">
+          <button
+            type="submit"
+            className="btn btn-outline btn-sm"
+            disabled={cleanupCount === 0}
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Bersihkan file yatim
+          </button>
+        </form>
+      </section>
     </div>
   );
 }
