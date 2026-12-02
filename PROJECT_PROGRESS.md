@@ -1,12 +1,14 @@
 # PROJECT_PROGRESS --- WARUNG FAIZ
 
 **Terakhir diperbarui:** 2 Desember 2026\
-**Status umum:** Fondasi teknis tersedia; UI pelanggan dan admin belum
-ditemukan lengkap dalam arsip audit.\
+**Status umum:** Fondasi teknis, storefront, dan panel admin inti sudah
+tersedia dan terverifikasi lokal (typecheck, build, unit test, dan uji
+alur utama).\
 **Sumber baseline:** `warung-faiz.zip` yang diaudit pada 2 Desember
 2026.\
-**Catatan:** Ini adalah baseline hasil inspeksi statis, bukan klaim
-bahwa aplikasi telah berhasil dijalankan.
+**Catatan:** Status di bawah berdasarkan pekerjaan pada workspace aktual
+dan hasil perintah yang benar-benar dijalankan, bukan asumsi dari arsip
+audit.
 
 ## Aturan kerja agent
 
@@ -99,71 +101,24 @@ bahwa aplikasi telah berhasil dijalankan.
 
 ## Rencana tahap dan status
 
-  -----------------------------------------------------------------------
-  Tahap                   Pekerjaan               Status
-  ----------------------- ----------------------- -----------------------
-  0                       Audit workspace,        Sebagian: ZIP diaudit;
-                          backup, catat baseline, backup workspace perlu
-                          lindungi secret         dikonfirmasi
-
-  1                       Install dependency,     Belum dijalankan
-                          typecheck, build, catat 
-                          error aktual            
-
-  2                       Bereskan package        Belum dikerjakan
-                          scripts yang merujuk    
-                          file tidak ada; siapkan 
-                          test runner             
-
-  3                       Halaman beranda `/` dan Belum ditemukan; belum
-                          navigasi storefront     dikerjakan
-
-  4                       Katalog                 Data layer ada; UI
-                          percetakan/camilan,     belum ditemukan
-                          kategori, detail,       
-                          varian                  
-
-  5                       Cart dan checkout       Cart provider ada; UI
-                          mobile-first            belum ditemukan
-
-  6                       Checkout API,           API ada secara statis;
-                          penyimpanan pesanan,    end-to-end belum diuji
-                          WhatsApp handoff        
-
-  7                       Tracking/detail pesanan API tracking ada; UI
-                          pelanggan               belum ditemukan
-
-  8                       Upload file cetak dan   API/storage ada; audit
-                          akses file aman         keamanan dan UI belum
-                                                  selesai
-
-  9                       Admin auth, dashboard,  Modul auth/data ada; UI
-                          route protection        admin belum ditemukan
-
-  10                      CRUD produk, kategori,  Data layer admin ada;
-                          varian, stok            UI dan test belum
-                                                  ditemukan
-
-  11                      Pengelolaan order,      Data layer sebagian
-                          status, file, harga,    ada; UI/test belum
-                          pembayaran, delivery    ditemukan
-
-  12                      Laporan pendapatan,     Belum
-                          biaya, laba             diverifikasi/halaman
-                                                  belum ditemukan
-
-  13                      PWA, offline, install,  Aset/komponen ada;
-                          cache update            pengujian belum
-                                                  dilakukan
-
-  14                      Test                    Folder tests tidak
-                          unit/integrasi/e2e,     ditemukan
-                          security review, QA     
-
-  15                      Deployment dan          Belum dimulai; perlu
-                          dokumentasi operasional persetujuan untuk
-                                                  layanan berbayar
-  -----------------------------------------------------------------------
+| Tahap | Pekerjaan | Status |
+| --- | --- | --- |
+| 0 | Audit workspace, backup, catat baseline, lindungi secret | Selesai. Backup di `C:\Users\enda\Desktop\warung-faiz-backup-20261202-123501`; Git diinisialisasi; secret tidak ditampilkan. |
+| 1 | Install dependency, typecheck, build, catat error aktual | Selesai. Error baseline typecheck diperbaiki; build lulus. |
+| 2 | Bereskan package scripts; siapkan test runner | Selesai. `scripts/_env.ts`, `migrate.ts`, `seed.ts`, `reset.ts`, folder `tests/` dibuat. |
+| 3 | Halaman beranda `/` dan navigasi storefront | Selesai. Beranda, header/footer, navigasi responsif. |
+| 4 | Katalog percetakan/camilan, kategori, detail, varian | Selesai. `/katalog`, filter jenis, detail produk, varian, stok. |
+| 5 | Cart dan checkout mobile-first | Selesai. `/keranjang` dan `/checkout` dengan validasi. |
+| 6 | Checkout API, penyimpanan pesanan, WhatsApp handoff | Selesai dan diuji end-to-end lokal (order `WF-261202-RDXJ`). |
+| 7 | Tracking/detail pesanan pelanggan | Selesai. `/lacak` dan `/pesanan/[orderNumber]` dengan token. |
+| 8 | Upload file cetak dan akses file aman | API upload/files tersedia dan tervalidasi tipe/ukuran; UI unggah ada di checkout. Pengujian keamanan lanjutan masih disarankan. |
+| 9 | Admin auth, dashboard, route protection | Selesai. Login, logout, cookie HttpOnly, proteksi layout, dashboard. |
+| 10 | CRUD produk, kategori, varian, stok | Selesai. Daftar/baru/edit produk dan kategori, toggle aktif, varian via editor. |
+| 11 | Pengelolaan order, status, file, harga, pembayaran, delivery | Selesai. Detail pesanan, ubah status, flags produksi, catat/verifikasi pembayaran, data pengiriman. |
+| 12 | Laporan pendapatan, biaya, laba | Selesai. `/admin/laporan` dengan rentang tanggal, KPI, rekap pembayaran, produk terlaris, nilai stok. |
+| 13 | PWA, offline, install, cache update | Aset/komponen PWA tersedia; pengujian installability/offline di perangkat belum dilakukan. |
+| 14 | Test unit/integrasi/e2e, security review, QA | 16 unit test lulus; smoke e2e lokal tersedia; security review menyeluruh dan QA perangkat belum selesai. |
+| 15 | Deployment dan dokumentasi operasional | Belum dimulai; perlu persetujuan untuk layanan berbayar. |
 
 ## Temuan teknis yang harus ditangani
 
@@ -210,6 +165,40 @@ bahwa aplikasi telah berhasil dijalankan.
     pengujian.
 
 ## Log pekerjaan terbaru
+
+### 2026-12-02 --- Implementasi storefront, admin, dan verifikasi lokal
+
+-   **Tahap:** 1--12 (fondasi, storefront, admin, laporan) serta sebagian 14.
+-   **File dibuat/diubah:**
+    -   DB scripts: `scripts/_env.ts`, `scripts/migrate.ts`, `scripts/seed.ts`, `scripts/reset.ts`.
+    -   Storefront: `app/(storefront)/page.tsx`, `katalog/`, `keranjang/`, `checkout/`, `pesanan/`, `lacak/`, `kontak/`; komponen di `components/storefront/`.
+    -   Admin: `app/admin/layout.tsx`, `app/admin/login/`, `app/admin/(panel)/` (dashboard, produk, kategori, pesanan, pelanggan, laporan, pengaturan); komponen di `components/admin/`; aksi di `app/admin/actions.ts`.
+    -   Pendukung: `lib/constants.ts`, `next.config.ts`, `tests/unit/`, `tests/e2e/run.ts`.
+-   **Ringkasan perubahan:**
+    -   Memperbaiki error typecheck baseline pada `lib/db/index.ts` dan `lib/data/admin.ts`.
+    -   Menambahkan skrip migrasi/seed/reset yang memuat `.env.local` tanpa mencetak secret, dengan pengaman untuk database remote.
+    -   Membangun alur belanja lengkap: katalog, varian, keranjang, checkout, simpan pesanan, WhatsApp, halaman pesanan, dan pelacakan.
+    -   Membangun panel admin dengan proteksi sesi, CRUD produk/kategori, pengelolaan status/pembayaran/pengiriman, laporan, dan pengaturan toko.
+    -   Menambahkan 16 unit test dan smoke test e2e lokal.
+-   **Perintah pengujian dan hasil:**
+    -   `npm run typecheck` --- lulus tanpa error (setelah build membersihkan tipe lama).
+    -   `npm run build` --- lulus; seluruh route storefront, admin, dan API terdaftar.
+    -   `npm test` --- 16 test lulus, 0 gagal.
+    -   `npm run db:reset && npm run db:migrate && npm run db:seed` --- lulus; database lokal dikembalikan ke data demo bersih.
+    -   Uji browser lokal: login admin, dashboard, produk, kategori, pesanan, pelanggan, laporan, pengaturan tampil tanpa error konsol.
+    -   Uji aksi admin: ubah status pesanan berhasil; tambah produk berhasil (17 produk); tambah kategori berhasil (14 kategori).
+    -   Uji checkout API lokal sebelumnya berhasil membuat order `WF-261202-RDXJ`; pelacakan dan tautan WhatsApp valid.
+    -   Data uji produk/kategori dan order uji kemudian dibersihkan dengan reset + seed.
+-   **Artefak sementara:** route `api/dev-login` dan skrip smoke sementara sudah dihapus; tidak ada kredensial yang ditampilkan.
+-   **Masalah tersisa / catatan:**
+    -   Pengujian installability PWA/offline di perangkat nyata belum dilakukan.
+    -   Security review menyeluruh (rate limit, CSRF/origin, upload, RLS Supabase) masih perlu dilanjutkan.
+    -   Deployment belum dilakukan dan memerlukan persetujuan pemilik.
+-   **Tahap berikutnya:**
+    1.  Uji alur admin produk/kategori/pengaturan dan checkout langsung dari browser dengan interaksi pengguna nyata.
+    2.  Audit keamanan upload, akses file, session, dan rate limit.
+    3.  Uji PWA/offline dan QA mobile.
+    4.  Siapkan dokumentasi operasional/deployment setelah ada persetujuan.
 
 ### 2026-12-02 --- Audit arsip awal
 

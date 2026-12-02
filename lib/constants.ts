@@ -79,6 +79,13 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   refunded: "Dikembalikan",
 };
 
+export const PAYMENT_RECORD_STATUS_LABEL = {
+  pending: "Menunggu verifikasi",
+  verified: "Terverifikasi",
+  rejected: "Ditolak",
+  refunded: "Dikembalikan",
+} as const;
+
 export const PAYMENT_METHOD_LABEL = {
   transfer: "Transfer bank",
   qris: "QRIS",

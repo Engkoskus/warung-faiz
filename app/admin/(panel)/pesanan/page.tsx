@@ -1,0 +1,153 @@
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { listOrders } from "@/lib/data/orders";
+import { ORDER_STATUS_LABEL } from "@/lib/constants";
+import { formatDateTime, formatIDR } from "@/lib/utils";
+import { Banner, PageHeader, StatusBadge } from "@/components/admin/ui";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Pesanan" };
+
+type RawSearch = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] ?? "" : v ?? "");
+
+function pageHref(params: URLSearchParams, page: number): string {
+  const next = new URLSearchParams(params);
+  next.set("hal", String(page));
+  return `/admin/pesanan?${next.toString()}`;
+}
+
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearch>;
+}) {
+  const search = await searchParams;
+  const q = one(search.q);
+  const status = one(search.status);
+  const type = one(search.type);
+  const page = Math.max(1, Number(one(search.hal)) || 1);
+  const ok = one(search.ok);
+  const error = one(search.error);
+
+  const result = await listOrders({
+    search: q || undefined,
+    status: status || undefined,
+    type: type || undefined,
+    page,
+    limit: 20,
+  });
+
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  if (type) params.set("type", type);
+
+  return (
+    <div>
+      <PageHeader
+        title="Pesanan"
+        description={`${result.total} pesanan ditemukan.`}
+      />
+      <Banner ok={ok} error={error} />
+
+      <form action="/admin/pesanan" method="get" className="admin-card mb-4 grid gap-2 p-3 sm:grid-cols-[1fr_180px_150px_auto]">
+        <label className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+          <input name="q" defaultValue={q} className="admin-input pl-9" placeholder="Cari nomor, nama, WhatsApp…" />
+        </label>
+        <select name="status" defaultValue={status} className="admin-input">
+          <option value="">Semua status</option>
+          {Object.entries(ORDER_STATUS_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
+        </select>
+        <select name="type" defaultValue={type} className="admin-input">
+          <option value="">Semua jenis</option>
+          <option value="printing">Percetakan</option>
+          <option value="snack">Camilan</option>
+          <option value="mixed">Campuran</option>
+        </select>
+        <button type="submit" className="btn btn-primary btn-sm">Filter</button>
+      </form>
+
+      <div className="admin-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Pesanan</th>
+                <th>Pelanggan</th>
+                <th>Jenis</th>
+                <th>Status</th>
+                <th>Bayar</th>
+                <th>Total</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.orders.map((order) => (
+                <tr key={order.id}>
+                  <td>
+                    <Link href={`/admin/pesanan/${order.id}`} className="font-bold text-brand-700 hover:underline">
+                      {order.orderNumber}
+                    </Link>
+                    <span className="block text-[0.62rem] text-ink-400">{formatDateTime(order.createdAt)}</span>
+                  </td>
+                  <td>
+                    <span className="font-semibold text-ink-800">{order.customerName}</span>
+                    <span className="block text-[0.62rem] text-ink-400">{order.customerWhatsapp}</span>
+                  </td>
+                  <td>
+                    <span className="chip chip-navy">
+                      {order.orderType === "printing" ? "Cetak" : order.orderType === "snack" ? "Camilan" : "Campuran"}
+                    </span>
+                  </td>
+                  <td><StatusBadge status={order.status} /></td>
+                  <td>
+                    <span className={`chip ${order.paymentStatus === "paid" ? "chip-green" : order.paymentStatus === "partial" ? "chip-amber" : "chip-red"}`}>
+                      {order.paymentStatus}
+                    </span>
+                  </td>
+                  <td className="font-bold text-ink-900">{formatIDR(order.total)}</td>
+                  <td className="text-right">
+                    <Link href={`/admin/pesanan/${order.id}`} className="text-[0.65rem] font-bold text-brand-700 hover:underline">
+                      Detail
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+              {result.orders.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center text-xs text-ink-400">
+                    Tidak ada pesanan yang cocok.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {result.totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-[0.68rem] text-ink-500">
+            Halaman {result.page} dari {result.totalPages}
+          </p>
+          <div className="flex gap-2">
+            {result.page > 1 && (
+              <Link href={pageHref(params, result.page - 1)} className="btn btn-outline btn-sm">
+                <ChevronLeft className="h-3.5 w-3.5" /> Sebelumnya
+              </Link>
+            )}
+            {result.page < result.totalPages && (
+              <Link href={pageHref(params, result.page + 1)} className="btn btn-outline btn-sm">
+                Berikutnya <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
