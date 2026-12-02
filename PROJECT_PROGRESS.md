@@ -166,6 +166,17 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Vercel region Singapore `sin1`
+
+-   `vercel.json` (baru): `{ "regions": ["sin1"] }`.
+-   Deployment production `dpl_3x2z2bvRHzuerhe4gVcNm7XrS2og` `READY`; `npx vercel inspect` menunjukkan `[sin1]`.
+-   Ukur ulang dari workspace:
+    -   `/katalog`: `200`, total `1.106581` s vs sebelum `2.183169` s, TTFB `1.089860` s.
+    -   `/admin/login`: `200`, total `0.295034` s, TTFB `0.292202` s.
+    -   `/`: `200`, total `1.163017` s, TTFB `1.145415` s.
+-   Catatan: pengukuran bukan dari user Indonesia/browser asli; perlu Vercel Speed Insights. Region Singapore `sin1` dipilih kompromi user Indonesia + DB Supabase `ap-northeast-1`.
+-   DNS/connect/TLS menyumbang di workspace; app `force-dynamic` + query DB tetap penyebab `/katalog` lebih lambat dari `/admin/login`.
+
 ### 2026-12-02 --- Perbaiki DATABASE_URL Supabase invalid
 
 -   `lib/db/index.ts`: `normalizeDatabaseUrl()` membersihkan `DATABASE_URL`; percent-encode username/password reserved chars (`/`, `[`, `]`, `@`, `:`, `#`, `%`, `?`, spasi), mendecode lalu re-encode credential yang sudah encoded, dan tidak mencetak secret.
