@@ -1,5 +1,16 @@
 import fs from "node:fs/promises";
+import path from "node:path";
 import { loadLocalEnv } from "./_env";
+
+async function applyMigration(
+  execute: (sql: string) => Promise<void>,
+  fileName: string
+): Promise<void> {
+  const file = path.join("supabase", "migrations", fileName);
+  const schema = await fs.readFile(file, "utf8");
+  await execute(schema);
+  console.log(`- ${fileName}`);
+}
 
 async function main(): Promise<void> {
   loadLocalEnv();
@@ -7,15 +18,21 @@ async function main(): Promise<void> {
   const sql = await getSql();
   const mode = await getDbMode();
 
-  if (mode === "supabase") {
-    const schema = await fs.readFile(
-      "supabase/migrations/0001_schema.sql",
-      "utf8"
+  // Skema inti + constraint tambahan berlaku untuk PGlite lokal maupun Postgres.
+  await applyMigration((schema) => sql.execute(schema), "0001_schema.sql");
+  await applyMigration((schema) => sql.execute(schema), "0004_constraints.sql");
+
+  // RLS membutuhkan Supabase Auth (auth.uid()) dan role Supabase, jadi hanya
+  // dijalankan eksplisit pada mode Supabase.
+  if (mode === "supabase" && process.env.MIGRATE_RLS === "true") {
+    await applyMigration((schema) => sql.execute(schema), "0002_rls.sql");
+    console.log("RLS Supabase diterapkan.");
+  } else if (mode === "supabase") {
+    console.log(
+      "RLS dilewati. Set MIGRATE_RLS=true bila ingin menerapkan 0002_rls.sql."
     );
-    await sql.execute(schema);
   }
 
-  // Mode lokal sudah menerapkan 0001_schema.sql saat koneksi PGlite dibuat.
   console.log(`Migrasi skema selesai (mode: ${mode}).`);
 }
 

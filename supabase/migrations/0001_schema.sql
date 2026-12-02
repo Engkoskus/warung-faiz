@@ -78,7 +78,21 @@ create table if not exists orders (
   customer_name text not null,
   customer_whatsapp text not null,
   order_type text not null check (order_type in ('printing', 'snack', 'mixed')),
-  status text not null,
+  status text not null check (status in (
+    'MENUNGGU_KONFIRMASI',
+    'MENUNGGU_FILE',
+    'MENUNGGU_PERSETUJUAN_DESAIN',
+    'MENUNGGU_PEMBAYARAN',
+    'DALAM_PROSES_CETAK',
+    'SELESAI',
+    'SIAP_DIAMBIL',
+    'DIKIRIM',
+    'SELESAI_DITERIMA',
+    'DIPROSES',
+    'DIKEMAS',
+    'DALAM_PENGIRIMAN',
+    'DIBATALKAN'
+  )),
   payment_status text not null default 'unpaid' check (payment_status in ('unpaid', 'partial', 'paid', 'refunded')),
   payment_method text not null check (payment_method in ('transfer', 'qris', 'cash')),
   shipping_method text not null check (shipping_method in ('pickup', 'delivery')),
@@ -106,13 +120,14 @@ create table if not exists uploaded_files (
   order_id text references orders(id) on delete cascade,
   original_name text not null,
   storage_path text not null unique,
-  mime_type text not null,
-  size_bytes integer not null check (size_bytes > 0),
-  sha256 text not null,
+  mime_type text not null check (mime_type in ('application/pdf', 'image/jpeg', 'image/png', 'image/webp')),
+  size_bytes integer not null check (size_bytes > 0 and size_bytes <= 10485760),
+  sha256 text not null check (length(sha256) = 64),
   is_private boolean not null default true,
   created_at timestamptz not null default now()
 );
 create index if not exists uploaded_files_order_idx on uploaded_files(order_id);
+create index if not exists uploaded_files_created_idx on uploaded_files(created_at desc);
 
 create table if not exists order_items (
   id text primary key,
@@ -144,7 +159,7 @@ create table if not exists printing_specifications (
   color_mode text,
   sides text,
   finishing text,
-  quantity integer not null default 1,
+  quantity integer not null default 1 check (quantity > 0),
   design_notes text,
   uploaded_file_id text references uploaded_files(id) on delete set null,
   design_status text not null default 'pending' check (design_status in ('pending', 'approved', 'revision')),
@@ -187,8 +202,16 @@ create table if not exists deliveries (
 create table if not exists order_status_history (
   id text primary key,
   order_id text not null references orders(id) on delete cascade,
-  from_status text,
-  to_status text not null,
+  from_status text check (from_status is null or from_status in (
+    'MENUNGGU_KONFIRMASI','MENUNGGU_FILE','MENUNGGU_PERSETUJUAN_DESAIN',
+    'MENUNGGU_PEMBAYARAN','DALAM_PROSES_CETAK','SELESAI','SIAP_DIAMBIL',
+    'DIKIRIM','SELESAI_DITERIMA','DIPROSES','DIKEMAS','DALAM_PENGIRIMAN','DIBATALKAN'
+  )),
+  to_status text not null check (to_status in (
+    'MENUNGGU_KONFIRMASI','MENUNGGU_FILE','MENUNGGU_PERSETUJUAN_DESAIN',
+    'MENUNGGU_PEMBAYARAN','DALAM_PROSES_CETAK','SELESAI','SIAP_DIAMBIL',
+    'DIKIRIM','SELESAI_DITERIMA','DIPROSES','DIKEMAS','DALAM_PENGIRIMAN','DIBATALKAN'
+  )),
   note text,
   changed_by text not null default 'system',
   created_at timestamptz not null default now()
@@ -224,5 +247,6 @@ create table if not exists admin_users (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+create unique index if not exists admin_users_email_lower_idx on admin_users (lower(email));
 
 insert into store_settings (id) values ('default') on conflict (id) do nothing;

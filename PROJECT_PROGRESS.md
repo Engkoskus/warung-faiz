@@ -166,6 +166,29 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Skema database diperketat dan file bisa diunduh
+
+-   **Tahap:** 6, 8, dan 14.
+-   **File dibuat/diubah:**
+    -   `supabase/migrations/0001_schema.sql`: constraint status pesanan, riwayat status, MIME/ukuran/hash file, jumlah spesifikasi cetak, indeks email admin.
+    -   `supabase/migrations/0004_constraints.sql` (baru): constraint yang sama untuk database yang sudah berjalan, idempoten.
+    -   `supabase/migrations/0003_storage.sql`: dijadikan no-op karena Supabase Storage tidak dipakai.
+    -   `scripts/migrate.ts`: menerapkan `0001_schema.sql` + `0004_constraints.sql`; RLS Supabase opsional lewat `MIGRATE_RLS=true`.
+    -   `app/api/files/[id]/route.ts`: mendukung `?download=1` dengan `Content-Disposition: attachment`.
+    -   `app/admin/(panel)/pesanan/[id]/page.tsx` dan halaman pesanan pelanggan: tombol **Unduh file**.
+-   **Ringkasan perubahan:**
+    -   Skema database divalidasi pada PGlite kosong: 13 tabel inti dan 5 constraint tambahan berhasil dibuat.
+    -   File pelanggan tetap disimpan lokal di `.data/uploads`; admin dapat mengunduhnya langsung ke perangkat.
+    -   File tetap bisa dilihat inline lewat tombol **Lihat file**.
+-   **Perintah pengujian dan hasil:**
+    -   `npm run db:migrate` --- lulus, menerapkan `0001` dan `0004`.
+    -   Uji skema pada PGlite kosong --- `SCHEMA_OK tables=13 constraints=5`.
+    -   `npm run typecheck` --- lulus.
+    -   `npm test` --- **21 test lulus, 0 gagal**.
+    -   `npm run build` --- lulus.
+-   **Masalah tersisa:** pembersihan file upload lama/orphan dan pengujian unduhan lewat browser belum dilakukan.
+-   **Tahap berikutnya:** uji tombol unduh di browser dan buat mekanisme pembersihan file yang tidak lagi terhubung ke pesanan.
+
 ### 2026-12-02 --- Penyimpanan file selalu lokal (tanpa Supabase Storage)
 
 -   **Tahap:** 8, 10, dan 14.

@@ -23,12 +23,13 @@ export async function GET(
 
     const data = await fs.promises.readFile(access.localPath);
     const safeName = access.file.originalName.replace(/["\r\n]/g, "_");
+    const download = search.get("download") === "1";
     return new NextResponse(new Uint8Array(data), {
       status: 200,
       headers: {
         "Content-Type": access.file.mimeType,
         "Content-Length": String(data.length),
-        "Content-Disposition": `inline; filename="${safeName}"`,
+        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${safeName}"`,
         "Cache-Control": "private, no-store, max-age=0",
         "X-Content-Type-Options": "nosniff",
       },

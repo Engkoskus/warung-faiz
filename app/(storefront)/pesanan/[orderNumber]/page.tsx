@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock3,
+  Download,
   FileText,
   MapPin,
   MessageCircle,
@@ -173,14 +174,23 @@ export default async function OrderDetailPage({
                         <p className="mt-0.5 text-[0.65rem] text-ink-400">Catatan: {item.note}</p>
                       )}
                       {item.uploadedFileId && (
-                        <a
-                          href={`/api/files/${item.uploadedFileId}?${fileQuery}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 inline-flex items-center gap-1 text-[0.65rem] font-bold text-brand-700 hover:underline"
-                        >
-                          <FileText className="h-3 w-3" /> Buka file
-                        </a>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          <a
+                            href={`/api/files/${item.uploadedFileId}?${fileQuery}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[0.65rem] font-bold text-brand-700 hover:underline"
+                          >
+                            <FileText className="h-3 w-3" /> Lihat file
+                          </a>
+                          <a
+                            href={`/api/files/${item.uploadedFileId}?${fileQuery}&download=1`}
+                            download
+                            className="inline-flex items-center gap-1 text-[0.65rem] font-bold text-emerald-700 hover:underline"
+                          >
+                            <Download className="h-3 w-3" /> Unduh file
+                          </a>
+                        </div>
                       )}
                     </div>
                     <span className="shrink-0 text-xs font-extrabold text-ink-800">
