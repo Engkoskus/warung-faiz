@@ -26,3 +26,8 @@ artifacts/
 .DS_Store
 Thumbs.db
 *.log
+
+.vercel
+
+# Supabase CLI link metadata
+supabase/.temp/
