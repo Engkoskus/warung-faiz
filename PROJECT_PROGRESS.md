@@ -166,6 +166,13 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Menu Urutkan diperketat
+
+-   `app/(storefront)/katalog/page.tsx`: `<select name="urut">` memakai `defaultValue={sort ?? ""}` (nilai urutan yang sudah disanitasi) dan bukan query mentah `sortParam`, mengurangi risiko hydration mismatch saat query `?urut=...` tidak valid.
+-   Uji Chrome bersih Playwright pada semua pilihan `Urutkan` (`Rekomendasi`, `Terbaru`, `Harga terendah`, `Harga tertinggi`, `Nama A-Z`) lulus tanpa console/page error.
+-   Catatan: hydration mismatch pada output sebelumnya dapat berasal dari browser extension yang menambah atribut `bis_skin_checked`, `bis_register`, `__processed_*`. Coba incognito/extension off.
+-   Verifikasi: `npm run verify` lulus, 21 test, build lulus.
+
 ### 2026-12-02 --- Alamat toko + jam buka ditambahkan
 
 -   **Alamat:** `Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556`

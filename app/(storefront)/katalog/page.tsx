@@ -176,7 +176,7 @@ export default async function CatalogPage({
                 <input type="hidden" name="kategori" value={categorySlug} />
               )}
               {search && <input type="hidden" name="q" value={search} />}
-              <select name="urut" defaultValue={sortParam} className="input py-2 text-xs">
+              <select name="urut" defaultValue={sort ?? ""} className="input py-2 text-xs">
                 {SORTS.map(([value, label]) => (
                   <option key={label} value={value}>
                     {label}
