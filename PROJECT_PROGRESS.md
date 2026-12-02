@@ -166,6 +166,28 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Pemulihan nomor pesanan pelanggan
+
+-   **Tahap:** 7 dan 14 (tracking pelanggan dan pengujian).
+-   **File dibuat/diubah:**
+    -   `lib/orders/last-order.ts` (baru): simpan/baca/hapus pesanan terakhir di `localStorage`.
+    -   `components/storefront/last-order-card.tsx` (baru): kartu "Pesanan terakhir di perangkat ini" di halaman Lacak.
+    -   `components/storefront/checkout-form.tsx`: menyimpan nomor pesanan setelah checkout berhasil dan menambahkan petunjuk pemulihan.
+    -   `app/(storefront)/lacak/page.tsx`: menampilkan pesanan terakhir dan penjelasan bahwa pesanan tetap tersimpan di admin.
+    -   `tests/unit/last-order.test.ts` (baru): 3 test untuk penyimpanan, validasi path, dan penghapusan.
+-   **Ringkasan perubahan:**
+    -   Pelanggan yang lupa nomor pesanan dapat membuka menu **Lacak Pesanan** di browser/perangkat yang sama dan langsung melihat tautan pesanan terakhir.
+    -   Data pesanan tetap tersimpan di database dan dapat dicari admin melalui nomor pesanan, nama, atau nomor WhatsApp.
+    -   Tidak ada pencarian berdasarkan nomor WhatsApp saja tanpa nomor pesanan, untuk menghindari membuka data pelanggan lain.
+-   **Perintah pengujian dan hasil:**
+    -   `npm run typecheck` --- lulus.
+    -   `npm run build` --- lulus.
+    -   `npm test` --- **19 test lulus, 0 gagal** (sebelumnya 16).
+-   **Masalah tersisa:**
+    -   Pemulihan otomatis hanya berlaku di browser/perangkat yang sama; jika berganti perangkat atau menghapus data browser, pelanggan perlu menghubungi admin.
+    -   Verifikasi OTP WhatsApp untuk pencarian lintas perangkat belum dibuat.
+-   **Tahap berikutnya:** uji alur checkout nyata di browser untuk memastikan kartu pesanan terakhir muncul, lalu lanjut audit keamanan dan QA mobile.
+
 ### 2026-12-02 --- Implementasi storefront, admin, dan verifikasi lokal
 
 -   **Tahap:** 1--12 (fondasi, storefront, admin, laporan) serta sebagian 14.

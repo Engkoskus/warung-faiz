@@ -13,6 +13,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
+import { saveLastOrder } from "@/lib/orders/last-order";
 import { formatIDR } from "@/lib/utils";
 
 interface CheckoutResult {
@@ -101,6 +102,11 @@ export function CheckoutForm({
         <Link href="/katalog" className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline">
           Lanjut belanja <ArrowRight className="h-3.5 w-3.5" />
         </Link>
+        <p className="mt-3 text-[0.65rem] leading-relaxed text-ink-400">
+          Nomor pesanan ini juga tersimpan otomatis di browser perangkat ini.
+          Buka menu <Link href="/lacak" className="font-bold text-brand-700 hover:underline">Lacak Pesanan</Link>{" "}
+          jika Anda lupa nomornya.
+        </p>
       </div>
     );
   }
@@ -162,6 +168,12 @@ export function CheckoutForm({
         return;
       }
 
+      saveLastOrder({
+        orderNumber: data.orderNumber,
+        orderPath: data.orderPath,
+        whatsapp,
+        total: data.total ?? total,
+      });
       setResult({
         orderNumber: data.orderNumber,
         status: data.status ?? "MENUNGGU_KONFIRMASI",
