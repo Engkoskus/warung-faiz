@@ -39,6 +39,43 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return Object.prototype.toString.call(value) === "[object Object]";
 }
 
+function encodeCredential(value: string): string {
+  try {
+    return encodeURIComponent(decodeURIComponent(value));
+  } catch {
+    return encodeURIComponent(value);
+  }
+}
+
+/**
+ * Supabase database passwords can contain characters that are reserved in URLs.
+ * Normalize common unencoded PostgreSQL connection strings before handing them
+ * to `postgres`, without ever logging the secret.
+ */
+export function normalizeDatabaseUrl(connectionString: string): string {
+  const trimmed = connectionString.trim();
+  if (!trimmed) return trimmed;
+
+  const schemeMatch = /^([a-zA-Z][a-zA-Z\d+.-]*:\/\/)/.exec(trimmed);
+  if (!schemeMatch) return trimmed;
+
+  const scheme = schemeMatch[1];
+  const rest = trimmed.slice(scheme.length);
+  const at = rest.lastIndexOf("@");
+  if (at < 0) return trimmed;
+
+  const beforeAt = rest.slice(0, at);
+  const afterAt = rest.slice(at + 1);
+  const colon = beforeAt.indexOf(":");
+  const username = colon === -1 ? beforeAt : beforeAt.slice(0, colon);
+  const password = colon === -1 ? null : beforeAt.slice(colon + 1);
+  const encodedUsername = encodeCredential(username);
+  const encodedPassword =
+    password === null ? "" : `:${encodeCredential(password)}`;
+
+  return `${scheme}${encodedUsername}${encodedPassword}@${afterAt}`;
+}
+
 function camelKey(key: string): string {
   return key.replace(/_([a-z0-9])/g, (_, char: string) => char.toUpperCase());
 }
@@ -117,7 +154,9 @@ async function createLocalState(): Promise<SqlState> {
 }
 
 async function createSupabaseState(): Promise<SqlState> {
-  const connectionString = process.env.DATABASE_URL as string;
+  const connectionString = normalizeDatabaseUrl(
+    process.env.DATABASE_URL as string
+  );
   const postgres = (await import("postgres")).default;
   const sql = postgres(connectionString, {
     max: Number(process.env.DATABASE_POOL_MAX ?? 3),

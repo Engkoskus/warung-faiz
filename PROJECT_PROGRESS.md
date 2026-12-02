@@ -166,6 +166,16 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-02 --- Perbaiki DATABASE_URL Supabase invalid
+
+-   `lib/db/index.ts`: `normalizeDatabaseUrl()` membersihkan `DATABASE_URL`; percent-encode username/password reserved chars (`/`, `[`, `]`, `@`, `:`, `#`, `%`, `?`, spasi), mendecode lalu re-encode credential yang sudah encoded, dan tidak mencetak secret.
+-   Masalah deployed `https://warung-faiz-phi.vercel.app`: `TypeError: Invalid URL` / `ERR_INVALID_URL` pada `getProducts`; penyebab bagian password tidak di-encode di `DATABASE_URL`.
+-   `tests/database-url.test.ts` (baru): 4 test untuk connection string khusus, already-encoded, non-URL, dan string kosong.
+-   `.env.example` dibuat bersih ASCII; empty file `git` dihapus.
+-   Catatan keamanan: connection string lengkap muncul di log; **putar ulang password database Supabase** dan jangan menyalin secret ke chat.
+-   `npm run verify` lulus: typecheck, **25 test**, build.
+-   Migrasi Supabase tetap manual; Vercel env tetap perlu `DATABASE_URL`, `DATABASE_SSL=require`, `AUTO_MIGRATE=false`, `SEED_DEMO=false`, `AUTH_SECRET`, dan `NEXT_PUBLIC_SITE_URL`, lalu redeploy. Saya tidak bisa set Vercel env tanpa login Vercel.
+
 ### 2026-12-02 --- Menu Urutkan diperketat
 
 -   `app/(storefront)/katalog/page.tsx`: `<select name="urut">` memakai `defaultValue={sort ?? ""}` (nilai urutan yang sudah disanitasi) dan bukan query mentah `sortParam`, mengurangi risiko hydration mismatch saat query `?urut=...` tidak valid.
