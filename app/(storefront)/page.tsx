@@ -15,6 +15,13 @@ import {
 } from "lucide-react";
 import { getCategories, getProducts } from "@/lib/data/catalog";
 import { ProductCard } from "@/components/storefront/product-card";
+import {
+  HeroAccentWord,
+  HeroAnimated,
+  MotionReveal,
+  MotionTapCard,
+  StepsAnimated,
+} from "@/components/motion/home-motion";
 import { formatIDR, normalizeWhatsapp } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -55,24 +62,23 @@ export default async function HomePage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden border-b border-ink-100 bg-gradient-to-b from-brand-50 via-cream to-cream">
-        <div className="noise-bg absolute inset-0 opacity-60" aria-hidden="true" />
+      <HeroAnimated>
         <div className="container-page relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-20">
-          <div className="animate-fade-up">
-            <span className="eyebrow">
+          <div>
+            <span data-hero-item className="eyebrow">
               <Sparkles className="h-3.5 w-3.5" /> Warung serba bisa
             </span>
-            <h1 className="mt-3 max-w-2xl font-display text-4xl font-semibold leading-[1.08] text-ink-950 sm:text-5xl lg:text-6xl">
+            <h1 data-hero-item className="mt-3 max-w-2xl font-display text-4xl font-semibold leading-[1.08] text-ink-950 sm:text-5xl lg:text-6xl">
               Cetak kebutuhan,{" "}
-              <span className="text-brand-600">ngemil favorit</span>, satu
+              <HeroAccentWord>ngemil favorit</HeroAccentWord>, satu
               tempat.
             </h1>
-            <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-600 sm:text-base">
+            <p data-hero-item className="mt-5 max-w-xl text-sm leading-relaxed text-ink-600 sm:text-base">
               WARUNG FAIZ melayani percetakan rumahan dan camilan pilihan.
               Pesan langsung dari HP, tanpa akun, lalu konfirmasi lewat
               WhatsApp. <strong className="text-ink-800">Pesan Mudah, Belanja Praktis.</strong>
             </p>
-            <div className="mt-7 flex flex-wrap gap-2.5">
+            <div data-hero-item className="mt-7 flex flex-wrap gap-2.5">
               <Link href="/katalog" className="btn btn-primary btn-lg">
                 Lihat katalog <ArrowRight className="h-4 w-4" />
               </Link>
@@ -85,7 +91,7 @@ export default async function HomePage() {
                 <MessageCircle className="h-4 w-4 text-wa" /> Chat WhatsApp
               </a>
             </div>
-            <dl className="mt-8 grid max-w-lg grid-cols-3 gap-3">
+            <dl data-hero-item className="mt-8 grid max-w-lg grid-cols-3 gap-3">
               {[
                 ["Tanpa akun", "Langsung pesan"],
                 ["Pickup / kurir", "Pilih saat checkout"],
@@ -99,8 +105,8 @@ export default async function HomePage() {
             </dl>
           </div>
 
-          <div className="relative animate-fade-up delay-1">
-            <div className="surface overflow-hidden rounded-[2rem] p-2.5">
+          <div className="relative">
+            <div data-hero-card className="surface overflow-hidden rounded-[2rem] p-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/hero-warung.svg"
@@ -108,7 +114,7 @@ export default async function HomePage() {
                 className="h-auto w-full rounded-[1.6rem]"
               />
             </div>
-            <div className="absolute -bottom-4 left-4 flex items-center gap-2.5 rounded-2xl border border-ink-100 bg-white px-3.5 py-2.5 shadow-soft sm:left-8">
+            <div data-hero-badge className="absolute -bottom-4 left-4 flex items-center gap-2.5 rounded-2xl border border-ink-100 bg-white px-3.5 py-2.5 shadow-soft sm:left-8">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <BadgeCheck className="h-5 w-5" />
               </span>
@@ -119,10 +125,10 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </section>
+      </HeroAnimated>
 
       <section className="container-page py-10 sm:py-14">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <MotionReveal className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span className="eyebrow">Kategori</span>
             <h2 className="mt-1 text-2xl font-extrabold text-ink-950 sm:text-3xl">
@@ -132,58 +138,66 @@ export default async function HomePage() {
           <Link href="/katalog" className="btn btn-outline btn-sm">
             Semua produk <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-        </div>
+        </MotionReveal>
 
         <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <Link
-            href="/katalog?jenis=printing"
-            className="group flex items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 transition hover:border-brand-400"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500 text-white">
-              <Printer className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-extrabold text-brand-900">Percetakan</p>
-              <p className="text-[0.68rem] text-brand-700">
-                {printingCategories.length} kategori layanan
-              </p>
+          <MotionTapCard delay={0}>
+            <Link
+              href="/katalog?jenis=printing"
+              className="group flex h-full items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 transition hover:border-brand-400"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500 text-white">
+                <Printer className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-brand-900">Percetakan</p>
+                <p className="text-[0.68rem] text-brand-700">
+                  {printingCategories.length} kategori layanan
+                </p>
+              </div>
+            </Link>
+          </MotionTapCard>
+          <MotionTapCard delay={0.05}>
+            <Link
+              href="/katalog?jenis=snack"
+              className="group flex h-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-white">
+                <Coffee className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-amber-900">Camilan</p>
+                <p className="text-[0.68rem] text-amber-700">
+                  {snackCategories.length} kategori camilan
+                </p>
+              </div>
+            </Link>
+          </MotionTapCard>
+          <MotionTapCard delay={0.1}>
+            <div className="flex h-full items-center gap-3 rounded-2xl border border-ink-100 bg-white p-4">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
+                <Truck className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-ink-900">Ambil / kirim</p>
+                <p className="text-[0.68rem] text-ink-500">Pilih saat checkout</p>
+              </div>
             </div>
-          </Link>
-          <Link
-            href="/katalog?jenis=snack"
-            className="group flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500 text-white">
-              <Coffee className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-extrabold text-amber-900">Camilan</p>
-              <p className="text-[0.68rem] text-amber-700">
-                {snackCategories.length} kategori camilan
-              </p>
+          </MotionTapCard>
+          <MotionTapCard delay={0.15}>
+            <div className="flex h-full items-center gap-3 rounded-2xl border border-ink-100 bg-white p-4">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                <ShieldCheck className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-ink-900">Tanpa aplikasi</p>
+                <p className="text-[0.68rem] text-ink-500">Cukup browser & WhatsApp</p>
+              </div>
             </div>
-          </Link>
-          <div className="flex items-center gap-3 rounded-2xl border border-ink-100 bg-white p-4">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
-              <Truck className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-extrabold text-ink-900">Ambil / kirim</p>
-              <p className="text-[0.68rem] text-ink-500">Pilih saat checkout</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-ink-100 bg-white p-4">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck className="h-5 w-5" />
-            </span>
-            <div>
-              <p className="text-sm font-extrabold text-ink-900">Tanpa aplikasi</p>
-              <p className="text-[0.68rem] text-ink-500">Cukup browser & WhatsApp</p>
-            </div>
-          </div>
+          </MotionTapCard>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
+        <MotionReveal delay={0.08} className="mt-4 flex flex-wrap gap-2">
           {categories.slice(0, 10).map((category) => (
             <Link
               key={category.id}
@@ -193,12 +207,12 @@ export default async function HomePage() {
               {category.name}
             </Link>
           ))}
-        </div>
+        </MotionReveal>
       </section>
 
       {highlights.length > 0 && (
         <section className="container-page pb-10 sm:pb-14">
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          <MotionReveal className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="eyebrow">Pilihan</span>
               <h2 className="mt-1 text-2xl font-extrabold text-ink-950 sm:text-3xl">
@@ -208,7 +222,7 @@ export default async function HomePage() {
             <Link href="/katalog" className="text-xs font-extrabold text-brand-700 hover:underline">
               Lihat semua <ArrowRight className="inline h-3.5 w-3.5" />
             </Link>
-          </div>
+          </MotionReveal>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {highlights.map((product) => (
               <ProductCard key={product.id} product={product} />
@@ -217,13 +231,17 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="border-y border-ink-100 bg-white">
-        <div className="container-page grid gap-3 py-10 sm:grid-cols-3 sm:py-12">
+      <StepsAnimated>
+        <div className="grid gap-3 sm:grid-cols-3">
           {STEPS.map(([title, sub, Icon], index) => {
             const StepIcon = Icon as typeof ClipboardList;
             return (
-              <div key={String(title)} className="flex gap-3 rounded-2xl bg-cream p-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-sm font-extrabold text-white">
+              <div
+                key={String(title)}
+                data-step-card
+                className="relative z-10 flex gap-3 rounded-2xl border border-ink-100/80 bg-cream p-4"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-sm font-extrabold text-white shadow-sm">
                   {index + 1}
                 </span>
                 <div>
@@ -236,11 +254,11 @@ export default async function HomePage() {
             );
           })}
         </div>
-      </section>
+      </StepsAnimated>
 
       <section className="container-page py-10 sm:py-14">
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="surface overflow-hidden">
+          <MotionReveal className="surface overflow-hidden">
             <div className="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
               <Printer className="h-4 w-4 text-brand-600" />
               <h2 className="text-sm font-extrabold text-ink-900">Layanan percetakan</h2>
@@ -264,9 +282,9 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </MotionReveal>
 
-          <div className="surface overflow-hidden">
+          <MotionReveal delay={0.08} className="surface overflow-hidden">
             <div className="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
               <Coffee className="h-4 w-4 text-amber-600" />
               <h2 className="text-sm font-extrabold text-ink-900">Camilan pilihan</h2>
@@ -290,12 +308,12 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-          </div>
+          </MotionReveal>
         </div>
       </section>
 
       <section className="container-page pb-12">
-        <div className="relative overflow-hidden rounded-[2rem] bg-ink-950 px-5 py-10 text-center text-white sm:px-10 sm:py-12">
+        <MotionReveal className="relative overflow-hidden rounded-[2rem] bg-ink-950 px-5 py-10 text-center text-white sm:px-10 sm:py-12">
           <div className="noise-bg absolute inset-0 opacity-20" aria-hidden="true" />
           <div className="relative mx-auto max-w-2xl">
             <MapPin className="mx-auto h-7 w-7 text-brand-400" />
@@ -315,7 +333,7 @@ export default async function HomePage() {
               </a>
             </div>
           </div>
-        </div>
+        </MotionReveal>
       </section>
     </div>
   );

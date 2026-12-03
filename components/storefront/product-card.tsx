@@ -3,6 +3,7 @@ import { ArrowUpRight, PackageX } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { displayPrice, totalStock } from "@/lib/data/catalog";
 import { formatIDR, safeImageUrl } from "@/lib/utils";
+import { MotionTapCard } from "@/components/motion/home-motion";
 
 export function ProductCard({ product }: { product: Product }) {
   const stock = totalStock(product);
@@ -14,10 +15,11 @@ export function ProductCard({ product }: { product: Product }) {
       : 0;
 
   return (
-    <Link
-      href={`/katalog/${product.slug}`}
-      className="group surface flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-soft active:scale-[0.98] active:shadow-none"
-    >
+    <MotionTapCard className="h-full">
+      <Link
+        href={`/katalog/${product.slug}`}
+        className="group surface flex h-full flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-soft active:shadow-none"
+      >
       <div className="relative aspect-[4/3] overflow-hidden bg-brand-50">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -84,6 +86,7 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
         </div>
       </div>
-    </Link>
+      </Link>
+    </MotionTapCard>
   );
 }

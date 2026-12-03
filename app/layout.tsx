@@ -5,6 +5,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { InstallPrompt, ServiceWorkerRegister } from "@/components/pwa";
+import { MotionProvider } from "@/components/motion/motion-provider";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -62,15 +63,24 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(sessionStorage.getItem("wf_intro_seen")==="1"||window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("wf-intro-skip")}}catch(e){}})()`,
+          }}
+        />
+      </head>
       <body>
-        <ToastProvider>
-          <CartProvider>
-            {children}
-            <InstallPrompt />
-            <ServiceWorkerRegister />
-          </CartProvider>
-        </ToastProvider>
+        <MotionProvider>
+          <ToastProvider>
+            <CartProvider>
+              {children}
+              <InstallPrompt />
+              <ServiceWorkerRegister />
+            </CartProvider>
+          </ToastProvider>
+        </MotionProvider>
       </body>
     </html>
   );

@@ -490,3 +490,12 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+html.wf-intro-skip .wf-intro-overlay {
+  display: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-intro-overlay {
+    display: none !important;
+  }
+}

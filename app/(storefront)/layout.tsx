@@ -1,6 +1,7 @@
 import { getStoreSettings } from "@/lib/data/catalog";
 import { Header, MobileNav } from "@/components/storefront/header";
 import { Footer } from "@/components/storefront/footer";
+import { AppLaunchIntro } from "@/components/motion/app-intro";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function StorefrontLayout({
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <AppLaunchIntro />
       <Header
         whatsapp={settings.whatsapp}
         announcement={settings.announcement}
