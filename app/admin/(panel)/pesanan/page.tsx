@@ -71,7 +71,49 @@ export default async function AdminOrdersPage({
         <button type="submit" className="btn btn-primary btn-sm">Filter</button>
       </form>
 
-      <div className="admin-card overflow-hidden">
+      <div className="admin-mobile-list mb-3 md:hidden">
+        {result.orders.map((order) => (
+          <article key={order.id} className="admin-card p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <Link href={`/admin/pesanan/${order.id}`} className="font-extrabold text-brand-700">
+                  {order.orderNumber}
+                </Link>
+                <span className="mt-1 block text-[0.62rem] text-ink-400">{formatDateTime(order.createdAt)}</span>
+              </div>
+              <StatusBadge status={order.status} />
+            </div>
+            <div className="mt-3 rounded-xl bg-ink-50 p-3 text-xs">
+              <p className="font-semibold text-ink-800">{order.customerName}</p>
+              <p className="break-words text-ink-500">{order.customerWhatsapp}</p>
+            </div>
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-lg bg-ink-50 p-2">
+                <dt className="text-ink-500">Jenis</dt>
+                <dd className="font-semibold text-ink-800">
+                  {order.orderType === "printing" ? "Cetak" : order.orderType === "snack" ? "Camilan" : "Campuran"}
+                </dd>
+              </div>
+              <div className="rounded-lg bg-ink-50 p-2">
+                <dt className="text-ink-500">Bayar</dt>
+                <dd className="font-semibold text-ink-800">{order.paymentStatus}</dd>
+              </div>
+              <div className="rounded-lg bg-ink-50 p-2">
+                <dt className="text-ink-500">Total</dt>
+                <dd className="font-extrabold text-ink-900">{formatIDR(order.total)}</dd>
+              </div>
+            </dl>
+            <Link href={`/admin/pesanan/${order.id}`} className="btn btn-outline btn-sm mt-2 w-full">Detail</Link>
+          </article>
+        ))}
+        {result.orders.length === 0 && (
+          <div className="admin-card p-10 text-center text-xs text-ink-400">
+            Tidak ada pesanan yang cocok.
+          </div>
+        )}
+      </div>
+
+      <div className="admin-card admin-table-desktop overflow-hidden">
         <div className="overflow-x-auto">
           <table className="data-table">
             <thead>

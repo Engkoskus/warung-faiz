@@ -66,7 +66,62 @@ export default async function AdminProductsPage({
         <button type="submit" className="btn btn-primary btn-sm">Filter</button>
       </form>
 
-      <div className="admin-card overflow-hidden">
+      <div className="admin-mobile-list mb-3 md:hidden">
+        {products.map((product) => {
+          const image = safeImageUrl(product.imageUrl);
+          const stock = totalStock(product);
+          return (
+            <article key={product.id} className="admin-card p-3">
+              <div className="flex items-start gap-3">
+                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-brand-50">
+                  {image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={image} alt="" className="h-full w-full object-cover" />
+                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-extrabold text-ink-900">{product.name}</p>
+                  <p className="break-words text-[0.62rem] text-ink-400">
+                    {product.slug} · {product.variants.length} varian
+                  </p>
+                  <p className="mt-1 text-xs text-ink-600">{product.categoryName ?? "—"}</p>
+                </div>
+                <span className={`chip shrink-0 ${product.isActive ? "chip-green" : "chip-navy"}`}>
+                  {product.isActive ? "Aktif" : "Nonaktif"}
+                </span>
+              </div>
+              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div className="rounded-lg bg-ink-50 p-2">
+                  <dt className="text-ink-500">Harga</dt>
+                  <dd className="font-semibold text-ink-800">{formatIDR(product.price)}</dd>
+                </div>
+                <div className="rounded-lg bg-ink-50 p-2">
+                  <dt className="text-ink-500">Stok</dt>
+                  <dd className="font-semibold text-ink-800">{stock} {product.unit}</dd>
+                </div>
+              </dl>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Link href={`/admin/produk/${product.id}`} className="btn btn-outline btn-sm flex-1">
+                  <Pencil className="h-3.5 w-3.5" /> Edit
+                </Link>
+                <form action={toggleProductAction} className="flex-1">
+                  <input type="hidden" name="id" value={product.id} />
+                  <button type="submit" className="btn btn-outline btn-sm w-full">
+                    {product.isActive ? "Nonaktifkan" : "Aktifkan"}
+                  </button>
+                </form>
+              </div>
+            </article>
+          );
+        })}
+        {products.length === 0 && (
+          <div className="admin-card p-10 text-center text-xs text-ink-400">
+            Tidak ada produk yang cocok.
+          </div>
+        )}
+      </div>
+
+      <div className="admin-card admin-table-desktop overflow-hidden">
         <div className="overflow-x-auto">
           <table className="data-table">
             <thead>

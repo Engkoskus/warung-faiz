@@ -29,7 +29,45 @@ export default async function AdminCategoriesPage({
         }
       />
       <Banner ok={ok} error={error} />
-      <div className="admin-card overflow-hidden">
+      <div className="admin-mobile-list mb-3 md:hidden">
+        {categories.map((category) => (
+          <article key={category.id} className="admin-card p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-extrabold text-ink-900">{category.name}</p>
+                <p className="break-words text-[0.62rem] text-ink-400">{category.slug}</p>
+              </div>
+              <span className={`chip shrink-0 ${category.isActive ? "chip-green" : "chip-navy"}`}>
+                {category.isActive ? "Aktif" : "Nonaktif"}
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className={`chip ${category.kind === "printing" ? "chip-brand" : "chip-amber"}`}>
+                {category.kind === "printing" ? "Percetakan" : "Camilan"}
+              </span>
+              <span className="rounded-lg bg-ink-50 px-2 py-1.5 text-xs font-semibold text-ink-600">
+                Urutan {category.sortOrder}
+              </span>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Link href={`/admin/kategori/${category.id}`} className="btn btn-outline btn-sm flex-1">
+                <Pencil className="h-3.5 w-3.5" /> Edit
+              </Link>
+              <form action={toggleCategoryAction} className="flex-1">
+                <input type="hidden" name="id" value={category.id} />
+                <button type="submit" className="btn btn-outline btn-sm w-full">
+                  {category.isActive ? "Nonaktifkan" : "Aktifkan"}
+                </button>
+              </form>
+            </div>
+          </article>
+        ))}
+        {categories.length === 0 && (
+          <div className="admin-card p-10 text-center text-xs text-ink-400">Tidak ada kategori.</div>
+        )}
+      </div>
+
+      <div className="admin-card admin-table-desktop overflow-hidden">
         <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
