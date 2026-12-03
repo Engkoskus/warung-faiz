@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { listOrders } from "@/lib/data/orders";
-import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/constants";
+import { ORDER_STATUS_LABEL } from "@/lib/constants";
 import { formatDateTime, formatIDR } from "@/lib/utils";
 import { Banner, PageHeader, StatusBadge } from "@/components/admin/ui";
 
@@ -51,8 +51,8 @@ export default async function AdminOrdersPage({
       />
       <Banner ok={ok} error={error} />
 
-      <form action="/admin/pesanan" method="get" className="admin-card mb-4 grid w-full max-w-full gap-2 p-3 sm:grid-cols-[1fr_180px_150px_auto]">
-        <label className="relative min-w-0">
+      <form action="/admin/pesanan" method="get" className="admin-card mb-4 grid gap-2 p-3 sm:grid-cols-[1fr_180px_150px_auto]">
+        <label className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input name="q" defaultValue={q} className="admin-input pl-9" placeholder="Cari nomor, nama, WhatsApp…" />
         </label>
@@ -71,52 +71,39 @@ export default async function AdminOrdersPage({
         <button type="submit" className="btn btn-primary btn-sm">Filter</button>
       </form>
 
-      <div className="admin-mobile-list mb-3 md:hidden">
-        {result.orders.map((order) => (
-          <article key={order.id} className="admin-card p-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <Link href={`/admin/pesanan/${order.id}`} className="font-extrabold text-brand-700 hover:underline">
-                  {order.orderNumber}
-                </Link>
-                <span className="mt-0.5 block text-[0.62rem] text-ink-400">{formatDateTime(order.createdAt)}</span>
-              </div>
-              <StatusBadge status={order.status} />
-            </div>
-            <div className="mt-3 rounded-xl bg-ink-50 p-3 text-xs">
-              <p className="font-semibold text-ink-800">{order.customerName}</p>
-              <p className="break-words text-ink-500">{order.customerWhatsapp}</p>
-            </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg bg-ink-50 p-2">
-                <dt className="text-ink-500">Jenis</dt>
-                <dd className="font-semibold text-ink-800">
-                  {order.orderType === "printing" ? "Cetak" : order.orderType === "snack" ? "Camilan" : "Campuran"}
-                </dd>
-              </div>
-              <div className="rounded-lg bg-ink-50 p-2">
-                <dt className="text-ink-500">Bayar</dt>
-                <dd className="font-semibold text-ink-800">
-                  {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
-                </dd>
-              </div>
-              <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg bg-ink-50 p-2">
-                <dt className="text-ink-500">Total</dt>
-                <dd className="font-extrabold text-ink-900">{formatIDR(order.total)}</dd>
-              </div>
-            </dl>
-            <Link href={`/admin/pesanan/${order.id}`} className="btn btn-outline btn-sm mt-3 w-full">Detail</Link>
-          </article>
-        ))}
+      {/* Mobile: card list */}
+      <div className="space-y-2 lg:hidden">
         {result.orders.length === 0 && (
-          <div className="admin-card p-10 text-center text-xs text-ink-400">
-            Tidak ada pesanan yang cocok.
-          </div>
+          <div className="admin-card p-8 text-center text-xs text-ink-400">Tidak ada pesanan yang cocok.</div>
         )}
+        {result.orders.map((order) => (
+          <Link key={order.id} href={`/admin/pesanan/${order.id}`} className="admin-card flex items-center gap-3 p-3.5 transition active:bg-ink-50">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-extrabold text-brand-700 text-sm">{order.orderNumber}</span>
+                <StatusBadge status={order.status} />
+                <span className={`chip ${order.paymentStatus === "paid" ? "chip-green" : order.paymentStatus === "partial" ? "chip-amber" : "chip-red"}`}>
+                  {order.paymentStatus === "paid" ? "Lunas" : order.paymentStatus === "partial" ? "Sebagian" : "Belum bayar"}
+                </span>
+              </div>
+              <p className="mt-1 text-sm font-semibold text-ink-800 truncate">{order.customerName}</p>
+              <div className="mt-0.5 flex items-center gap-2 text-[0.65rem] text-ink-400">
+                <span>{formatDateTime(order.createdAt)}</span>
+                <span>·</span>
+                <span>{order.orderType === "printing" ? "Cetak" : order.orderType === "snack" ? "Camilan" : "Campuran"}</span>
+              </div>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="font-extrabold text-ink-900 text-sm">{formatIDR(order.total)}</p>
+              <ChevronRight className="ml-auto mt-1 h-4 w-4 text-ink-300" />
+            </div>
+          </Link>
+        ))}
       </div>
 
-      <div className="admin-card admin-table-desktop w-full max-w-full overflow-hidden">
-        <div className="w-full max-w-full overflow-x-auto">
+      {/* Desktop: tabel */}
+      <div className="admin-card hidden overflow-hidden lg:block">
+        <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>
@@ -150,7 +137,7 @@ export default async function AdminOrdersPage({
                   <td><StatusBadge status={order.status} /></td>
                   <td>
                     <span className={`chip ${order.paymentStatus === "paid" ? "chip-green" : order.paymentStatus === "partial" ? "chip-amber" : "chip-red"}`}>
-                      {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
+                      {order.paymentStatus}
                     </span>
                   </td>
                   <td className="font-bold text-ink-900">{formatIDR(order.total)}</td>

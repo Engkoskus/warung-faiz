@@ -48,8 +48,8 @@ export default async function AdminProductsPage({
       />
       <Banner ok={ok} error={error} />
 
-      <form action="/admin/produk" method="get" className="admin-card mb-4 flex w-full max-w-full flex-col gap-2 p-3 sm:flex-row">
-        <label className="relative min-w-0 flex-1">
+      <form action="/admin/produk" method="get" className="admin-card mb-4 flex flex-col gap-2 p-3 sm:flex-row">
+        <label className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
             name="q"
@@ -63,66 +63,60 @@ export default async function AdminProductsPage({
           <option value="printing">Percetakan</option>
           <option value="snack">Camilan</option>
         </select>
-        <button type="submit" className="btn btn-primary btn-sm shrink-0">Filter</button>
+        <button type="submit" className="btn btn-primary btn-sm">Filter</button>
       </form>
 
-      <div className="admin-mobile-list mb-3 md:hidden">
+      {/* Mobile: card list */}
+      <div className="space-y-2 lg:hidden">
+        {products.length === 0 && (
+          <div className="admin-card p-8 text-center text-xs text-ink-400">Tidak ada produk yang cocok.</div>
+        )}
         {products.map((product) => {
           const image = safeImageUrl(product.imageUrl);
           const stock = totalStock(product);
           return (
-            <article key={product.id} className="admin-card p-3">
-              <div className="flex items-start gap-3">
-                <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-brand-50">
-                  {image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={image} alt="" className="h-full w-full object-cover" />
-                  ) : null}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-extrabold text-ink-900">{product.name}</p>
-                  <p className="break-words text-[0.62rem] text-ink-400">
-                    {product.slug} · {product.variants.length} varian
-                  </p>
-                  <p className="mt-1 text-xs text-ink-600">{product.categoryName ?? "—"}</p>
-                </div>
-                <span className={`chip shrink-0 ${product.isActive ? "chip-green" : "chip-navy"}`}>
-                  {product.isActive ? "Aktif" : "Nonaktif"}
-                </span>
+            <div key={product.id} className="admin-card flex items-center gap-3 p-3.5">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-brand-50">
+                {image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={image} alt="" className="h-full w-full object-cover" />
+                ) : null}
               </div>
-              <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-                <div className="rounded-lg bg-ink-50 p-2">
-                  <dt className="text-ink-500">Harga</dt>
-                  <dd className="font-semibold text-ink-800">{formatIDR(product.price)}</dd>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold text-ink-900 text-sm">{product.name}</p>
+                <p className="text-[0.65rem] text-ink-400 mt-0.5">{product.categoryName ?? "—"} · {formatIDR(product.price)}</p>
+                <div className="mt-1 flex items-center gap-1.5 flex-wrap">
+                  <span className={`chip ${product.isActive ? "chip-green" : "chip-navy"}`}>
+                    {product.isActive ? "Aktif" : "Nonaktif"}
+                  </span>
+                  <span className={`chip ${stock <= 0 ? "chip-red" : stock <= 10 ? "chip-amber" : "chip-green"}`}>
+                    Stok {stock}
+                  </span>
                 </div>
-                <div className="rounded-lg bg-ink-50 p-2">
-                  <dt className="text-ink-500">Stok</dt>
-                  <dd className="font-semibold text-ink-800">{stock} {product.unit}</dd>
-                </div>
-              </dl>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Link href={`/admin/produk/${product.id}`} className="btn btn-outline btn-sm min-w-[110px] flex-1">
-                  <Pencil className="h-3.5 w-3.5" /> Edit
+              </div>
+              <div className="shrink-0 flex flex-col gap-1 items-end">
+                <Link
+                  href={`/admin/produk/${product.id}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"
+                  aria-label={`Edit ${product.name}`}
+                >
+                  <Pencil className="h-4 w-4" />
                 </Link>
-                <form action={toggleProductAction} className="min-w-[110px] flex-1">
+                <form action={toggleProductAction}>
                   <input type="hidden" name="id" value={product.id} />
-                  <button type="submit" className="btn btn-outline btn-sm w-full">
-                    {product.isActive ? "Nonaktifkan" : "Aktifkan"}
+                  <button type="submit" className="text-[0.6rem] font-bold text-ink-400 px-1">
+                    {product.isActive ? "Nonaktif" : "Aktifkan"}
                   </button>
                 </form>
               </div>
-            </article>
+            </div>
           );
         })}
-        {products.length === 0 && (
-          <div className="admin-card p-10 text-center text-xs text-ink-400">
-            Tidak ada produk yang cocok.
-          </div>
-        )}
       </div>
 
-      <div className="admin-card admin-table-desktop w-full max-w-full overflow-hidden">
-        <div className="w-full max-w-full overflow-x-auto">
+      {/* Desktop: tabel */}
+      <div className="admin-card hidden overflow-hidden lg:block">
+        <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>

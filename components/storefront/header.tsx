@@ -11,7 +11,6 @@ import {
   Store,
   X,
 } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { Logo } from "@/components/brand/logo";
 import { useCart } from "@/components/cart/cart-provider";
 import { cn, normalizeWhatsapp } from "@/lib/utils";
@@ -135,52 +134,38 @@ export function Header({
           </div>
         </div>
 
-        <AnimatePresence>
-          {menuOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden border-t border-ink-100 bg-white lg:hidden"
-            >
-              <nav className="container-page grid gap-1 py-4" aria-label="Navigasi seluler">
-                {NAV.map((item, index) => (
-                  <motion.div
-                    key={item.href}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.2, delay: index * 0.03 }}
-                  >
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-all active:scale-[0.98]",
-                        isActive(item.href)
-                          ? "bg-brand-50 text-brand-700"
-                          : "text-ink-700 hover:bg-ink-50"
-                      )}
-                    >
-                      {item.label}
-                      <span aria-hidden="true" className="text-ink-300">
-                        →
-                      </span>
-                    </Link>
-                  </motion.div>
-                ))}
-                <a
-                  href={waLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-wa mt-2 w-full"
+        {menuOpen && (
+          <div className="animate-fade-up border-t border-ink-100 bg-white lg:hidden">
+            <nav className="container-page grid gap-1 py-4" aria-label="Navigasi seluler">
+              {NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-all active:scale-[0.98]",
+                    isActive(item.href)
+                      ? "bg-brand-50 text-brand-700"
+                      : "text-ink-700 hover:bg-ink-50"
+                  )}
                 >
-                  <MessageCircle className="h-4 w-4" />
-                  Chat WhatsApp
-                </a>
-              </nav>
-            </motion.div>
-          )}
-        </AnimatePresence>
+                  {item.label}
+                  <span aria-hidden="true" className="text-ink-300">
+                    →
+                  </span>
+                </Link>
+              ))}
+              <a
+                href={waLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-wa mt-2 w-full"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Chat WhatsApp
+              </a>
+            </nav>
+          </div>
+        )}
       </header>
     </>
   );
@@ -218,20 +203,13 @@ export function MobileNav() {
                 active ? "text-brand-600" : "text-ink-500 hover:text-ink-800"
               )}
             >
-              <span className="relative flex h-8 w-10 items-center justify-center rounded-xl">
-                {active && (
-                  <motion.span
-                    layoutId="mobile-nav-pill"
-                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-brand-100"
-                  />
+              <span
+                className={cn(
+                  "flex h-8 w-10 items-center justify-center rounded-xl transition",
+                  active ? "bg-brand-100" : "bg-transparent"
                 )}
-                <motion.span
-                  whileTap={{ scale: 0.88 }}
-                  className="relative z-10 flex items-center justify-center"
-                >
-                  <item.icon className="h-[1.15rem] w-[1.15rem]" />
-                </motion.span>
+              >
+                <item.icon className="h-[1.15rem] w-[1.15rem]" />
               </span>
               {item.label}
               {item.href === "/keranjang" && mounted && ready && count > 0 && (

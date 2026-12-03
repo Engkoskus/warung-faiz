@@ -18,51 +18,42 @@ export default async function AdminCustomersPage({
   return (
     <div>
       <PageHeader title="Pelanggan" description={`${customers.length} pelanggan ditampilkan.`} />
-      <form action="/admin/pelanggan" method="get" className="admin-card mb-4 flex w-full max-w-full flex-col gap-2 p-3 sm:flex-row">
-        <label className="relative min-w-0 flex-1">
+      <form action="/admin/pelanggan" method="get" className="admin-card mb-4 flex gap-2 p-3">
+        <label className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input name="q" defaultValue={q} className="admin-input pl-9" placeholder="Cari nama atau nomor WhatsApp…" />
         </label>
-        <button type="submit" className="btn btn-primary btn-sm shrink-0">Cari</button>
+        <button type="submit" className="btn btn-primary btn-sm">Cari</button>
       </form>
 
-      <div className="admin-mobile-list mb-3 md:hidden">
-        {customers.map((customer) => (
-          <article key={customer.id} className="admin-card p-3">
-            <div className="min-w-0">
-              <p className="font-extrabold text-ink-900">{customer.name}</p>
-              <p className="break-words text-xs text-ink-500">{customer.whatsapp}</p>
-              {customer.address && (
-                <p className="mt-1 line-clamp-2 text-[0.68rem] text-ink-500">{customer.address}</p>
-              )}
-            </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg bg-ink-50 p-2">
-                <dt className="text-ink-500">Total pesanan</dt>
-                <dd className="font-semibold text-ink-800">{formatNumber(customer.totalOrders)}</dd>
-              </div>
-              <div className="rounded-lg bg-ink-50 p-2">
-                <dt className="text-ink-500">Total belanja</dt>
-                <dd className="font-semibold text-ink-800">{formatIDR(customer.totalSpent)}</dd>
-              </div>
-              <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg bg-ink-50 p-2">
-                <dt className="text-ink-500">Terakhir pesan</dt>
-                <dd className="font-semibold text-ink-800">
-                  {customer.lastOrderAt ? formatDate(customer.lastOrderAt, true) : "Belum pernah"}
-                </dd>
-              </div>
-            </dl>
-          </article>
-        ))}
+      {/* Mobile: card list */}
+      <div className="space-y-2 lg:hidden">
         {customers.length === 0 && (
-          <div className="admin-card p-10 text-center text-xs text-ink-400">
-            Belum ada pelanggan.
-          </div>
+          <div className="admin-card p-8 text-center text-xs text-ink-400">Belum ada pelanggan.</div>
         )}
+        {customers.map((customer) => (
+          <div key={customer.id} className="admin-card p-4">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-bold text-ink-900 text-sm truncate">{customer.name}</p>
+                <p className="text-[0.68rem] text-ink-400 mt-0.5">{customer.whatsapp}</p>
+                {customer.address && <p className="mt-0.5 line-clamp-1 text-[0.65rem] text-ink-400">{customer.address}</p>}
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-extrabold text-ink-900 text-sm">{formatIDR(customer.totalSpent)}</p>
+                <p className="text-[0.65rem] text-ink-400 mt-0.5">{formatNumber(customer.totalOrders)} pesanan</p>
+              </div>
+            </div>
+            <p className="mt-2 text-[0.65rem] text-ink-400">
+              Terakhir: {customer.lastOrderAt ? formatDate(customer.lastOrderAt, true) : "Belum pernah"}
+            </p>
+          </div>
+        ))}
       </div>
 
-      <div className="admin-card admin-table-desktop w-full max-w-full overflow-hidden">
-        <div className="w-full max-w-full overflow-x-auto">
+      {/* Desktop: tabel */}
+      <div className="admin-card hidden overflow-hidden lg:block">
+        <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>
