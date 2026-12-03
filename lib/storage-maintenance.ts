@@ -1,8 +1,8 @@
-import fs from "node:fs";
-import path from "node:path";
+import { createClient } from "@supabase/supabase-js";
 import { getDbMode, getSql } from "@/lib/db";
 
-const IMAGE_PREFIX = "/api/product-images/";
+const IMAGE_BUCKET = "product-images";
+const UPLOAD_BUCKET = "order-files";
 const UUID_FILE = /^[a-f0-9-]{36}\.(?:jpe?g|png|webp|pdf)$/i;
 const PRODUCT_IMAGE_FILE = /^[a-f0-9-]{36}\.(?:jpe?g|png|webp)$/i;
 const HOUR_MS = 60 * 60 * 1000;
@@ -28,18 +28,24 @@ export interface StorageCleanupResult {
   metadataCount: number;
 }
 
-function imageNameFromUrl(value: unknown): string | null {
-  if (typeof value !== "string" || !value.startsWith(IMAGE_PREFIX)) return null;
-  const name = value.slice(IMAGE_PREFIX.length);
-  return name && !name.includes("/") && !name.includes("\\") ? name : null;
+function getServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error("Konfigurasi Supabase belum lengkap.");
+  return createClient(url, key, { auth: { persistSession: false } });
 }
 
-function oldEnough(filePath: string, graceMs: number): boolean {
-  try {
-    return Date.now() - fs.statSync(filePath).mtimeMs > graceMs;
-  } catch {
-    return false;
-  }
+function imageNameFromUrl(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  // Support both old /api/product-images/<name> dan public Supabase URL
+  const parts = value.split("/");
+  const name = parts[parts.length - 1];
+  return name && PRODUCT_IMAGE_FILE.test(name) ? name : null;
+}
+
+function oldEnough(createdAt: string, graceMs: number): boolean {
+  const ts = new Date(createdAt).getTime();
+  return Number.isFinite(ts) && Date.now() - ts > graceMs;
 }
 
 export async function cleanupStorage(options?: {
@@ -49,11 +55,11 @@ export async function cleanupStorage(options?: {
   const apply = options?.apply ?? false;
   const graceHours = options?.graceHours ?? 24;
   const graceMs = graceHours * HOUR_MS;
-  const uploadDir = path.join(process.cwd(), ".data", "uploads");
-  const imageDir = path.join(process.cwd(), ".data", "product-images");
   const mode = await getDbMode();
   const sql = await getSql();
+  const supabase = getServiceClient();
 
+  // Ambil gambar produk yang masih direferensikan
   const imageRows = await sql.query<Record<string, unknown>>(
     `select image_url as url from products where image_url is not null
      union all
@@ -67,24 +73,26 @@ export async function cleanupStorage(options?: {
       .filter((name): name is string => Boolean(name))
   );
 
+  // Ambil semua upload dari DB
   const uploadRows = await sql.query<Record<string, unknown>>(
     `select id, storage_path, order_id, created_at from uploaded_files`
   );
   const uploads = uploadRows.map<UploadRow>((row) => ({
     id: String(row.id),
-    storagePath: String(row.storage_path ?? row.storagePath ?? ""),
-    orderId: (row.order_id ?? row.orderId ?? null) as string | null,
-    createdAt: String(row.created_at ?? row.createdAt ?? ""),
+    storagePath: String(row.storagePath ?? row.storage_path ?? ""),
+    orderId: (row.orderId ?? row.order_id ?? null) as string | null,
+    createdAt: String(row.createdAt ?? row.created_at ?? ""),
   }));
   const uploadsByFile = new Map(
-    uploads.map((row) => [path.basename(row.storagePath), row] as const)
+    uploads.map((row) => [row.storagePath.split("/").pop() ?? row.storagePath, row] as const)
   );
+
   const referencedUploadRows = await sql.query<Record<string, unknown>>(
     `select uploaded_file_id from order_items where uploaded_file_id is not null`
   );
   const referencedUploadIds = new Set(
     referencedUploadRows
-      .map((row) => row.uploaded_file_id ?? row.uploadedFileId)
+      .map((row) => row.uploadedFileId ?? row.uploaded_file_id)
       .filter((id): id is string => typeof id === "string" && id.length > 0)
   );
 
@@ -102,60 +110,63 @@ export async function cleanupStorage(options?: {
     metadataCount: uploads.length,
   };
 
-  if (fs.existsSync(imageDir)) {
-    for (const name of fs.readdirSync(imageDir)) {
-      if (!PRODUCT_IMAGE_FILE.test(name)) continue;
-      if (referencedImages.has(name)) continue;
-      const filePath = path.join(imageDir, name);
-      if (!oldEnough(filePath, graceMs)) {
-        result.skippedFresh += 1;
-        continue;
-      }
-      result.actions.push(`gambar tidak terpakai: product-images/${name}`);
-      if (apply) {
-        fs.unlinkSync(filePath);
-        result.deletedImages += 1;
-      }
+  // --- Bersihkan gambar produk dari Supabase Storage ---
+  const { data: imageFiles } = await supabase.storage.from(IMAGE_BUCKET).list();
+  for (const item of imageFiles ?? []) {
+    if (!PRODUCT_IMAGE_FILE.test(item.name)) continue;
+    if (referencedImages.has(item.name)) continue;
+    const createdAt = item.created_at ?? "";
+    if (!oldEnough(createdAt, graceMs)) {
+      result.skippedFresh += 1;
+      continue;
+    }
+    result.actions.push(`gambar tidak terpakai: ${IMAGE_BUCKET}/${item.name}`);
+    if (apply) {
+      await supabase.storage.from(IMAGE_BUCKET).remove([item.name]);
+      result.deletedImages += 1;
     }
   }
 
-  if (fs.existsSync(uploadDir)) {
-    for (const name of fs.readdirSync(uploadDir)) {
-      if (!UUID_FILE.test(name)) continue;
-      if (uploadsByFile.has(name)) continue;
-      const filePath = path.join(uploadDir, name);
-      if (!oldEnough(filePath, graceMs)) {
-        result.skippedFresh += 1;
-        continue;
-      }
-      result.actions.push(`file tanpa metadata: uploads/${name}`);
-      if (apply) {
-        fs.unlinkSync(filePath);
-        result.deletedUploads += 1;
-      }
+  // --- Bersihkan file upload dari Supabase Storage ---
+  const { data: uploadFiles } = await supabase.storage.from(UPLOAD_BUCKET).list();
+  for (const item of uploadFiles ?? []) {
+    if (!UUID_FILE.test(item.name)) continue;
+    if (uploadsByFile.has(item.name)) continue;
+    const createdAt = item.created_at ?? "";
+    if (!oldEnough(createdAt, graceMs)) {
+      result.skippedFresh += 1;
+      continue;
+    }
+    result.actions.push(`file tanpa metadata: ${UPLOAD_BUCKET}/${item.name}`);
+    if (apply) {
+      await supabase.storage.from(UPLOAD_BUCKET).remove([item.name]);
+      result.deletedUploads += 1;
     }
   }
 
+  // --- Bersihkan metadata DB untuk file yang tidak ada di storage ---
+  const storageFileNames = new Set(
+    (uploadFiles ?? []).map((f) => f.name)
+  );
   for (const row of uploads) {
-    const base = path.basename(row.storagePath);
-    const filePath = path.join(uploadDir, base);
-    if (!fs.existsSync(filePath)) {
+    const base = row.storagePath.split("/").pop() ?? row.storagePath;
+    if (!storageFileNames.has(base)) {
       result.missingFiles += 1;
-      result.actions.push(`PERINGATAN metadata tanpa file: ${row.id} (${base})`);
+      result.actions.push(`PERINGATAN metadata tanpa file di storage: ${row.id} (${base})`);
       continue;
     }
     if (row.orderId || referencedUploadIds.has(row.id)) continue;
-    const createdAt = new Date(row.createdAt).getTime();
-    if (!Number.isFinite(createdAt) || Date.now() - createdAt <= graceMs) {
+    if (!oldEnough(row.createdAt, graceMs)) {
       result.skippedFresh += 1;
       continue;
     }
     result.actions.push(`unggahan yatim: ${row.id} (${base})`);
     if (apply) {
-      fs.unlinkSync(filePath);
-      await sql.query(`delete from uploaded_files where id = $1 and order_id is null`, [
-        row.id,
-      ]);
+      await supabase.storage.from(UPLOAD_BUCKET).remove([base]);
+      await sql.query(
+        `delete from uploaded_files where id = $1 and order_id is null`,
+        [row.id]
+      );
       result.deletedUploads += 1;
       result.deletedRows += 1;
     }

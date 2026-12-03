@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentAdmin } from "@/lib/auth";
 import { getFileForAuthorizedAccess } from "@/lib/storage";
@@ -21,19 +20,8 @@ export async function GET(
       orderToken: search.get("token"),
     });
 
-    const data = await fs.promises.readFile(access.localPath);
-    const safeName = access.file.originalName.replace(/["\r\n]/g, "_");
-    const download = search.get("download") === "1";
-    return new NextResponse(new Uint8Array(data), {
-      status: 200,
-      headers: {
-        "Content-Type": access.file.mimeType,
-        "Content-Length": String(data.length),
-        "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${safeName}"`,
-        "Cache-Control": "private, no-store, max-age=0",
-        "X-Content-Type-Options": "nosniff",
-      },
-    });
+    // Redirect ke signed URL Supabase Storage (berlaku 5 menit)
+    return NextResponse.redirect(access.signedUrl, { status: 302 });
   } catch (error) {
     return jsonError(error);
   }

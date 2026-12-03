@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { loadLocalEnv } from "./_env";
 
 loadLocalEnv();
@@ -31,22 +30,17 @@ async function resetRemote(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  if (hasRemote && !forceRemote) {
+  if (!hasRemote) {
     throw new Error(
-      "DATABASE_URL terdeteksi. Reset database remote diblokir demi keamanan. Jalankan dengan --force hanya bila Anda yakin."
+      "DATABASE_URL tidak ditemukan. Set DATABASE_URL di .env.local terlebih dahulu."
     );
   }
-
-  if (hasRemote) {
-    await resetRemote();
-    return;
+  if (!forceRemote) {
+    throw new Error(
+      "DATABASE_URL terdeteksi. Reset database remote diblokir demi keamanan. Jalankan dengan --force hanya bila Anda yakin ingin menghapus SEMUA DATA."
+    );
   }
-
-  const dataDir = ".data/pglite";
-  if (fs.existsSync(dataDir)) {
-    fs.rmSync(dataDir, { recursive: true, force: true });
-  }
-  console.log("Reset database lokal PGlite selesai. Database akan dibuat ulang saat aplikasi dijalankan.");
+  await resetRemote();
 }
 
 main()

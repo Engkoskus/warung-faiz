@@ -39,7 +39,7 @@ async function main(): Promise<void> {
   if (!apply) console.log("Jalankan dengan --apply untuk menghapus.");
   if (result.mode === "local") {
     console.log(
-      "Catatan: untuk PGlite lokal, jalankan skrip ini saat server dev berhenti (Ctrl+C)."
+      "Catatan: jalankan skrip ini saat tidak ada request aktif ke Supabase Storage."
     );
   }
 }

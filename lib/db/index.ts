@@ -2,16 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Lapisan database tunggal.
- *
- * - Mode lokal   : PGlite (PostgreSQL tertanam) di .data/pglite → tanpa kredensial.
- * - Mode Supabase: PostgreSQL Supabase via DATABASE_URL (driver `postgres`).
- *
- * Semua query memakai placeholder $1, $2, ... agar SQL yang sama dapat diuji
- * secara lokal dan dijalankan pada PostgreSQL Supabase.
+ * Lapisan database tunggal — hanya Supabase/PostgreSQL.
+ * DATABASE_URL wajib diisi di environment variables Vercel.
  */
 
-export type DbMode = "local" | "supabase";
+export type DbMode = "supabase";
 
 export interface SqlClient {
   query<T = Record<string, unknown>>(
@@ -47,11 +42,6 @@ function encodeCredential(value: string): string {
   }
 }
 
-/**
- * Supabase database passwords can contain characters that are reserved in URLs.
- * Normalize common unencoded PostgreSQL connection strings before handing them
- * to `postgres`, without ever logging the secret.
- */
 export function normalizeDatabaseUrl(connectionString: string): string {
   const trimmed = connectionString.trim();
   if (!trimmed) return trimmed;
@@ -103,72 +93,22 @@ async function readSchema(): Promise<string> {
   return fs.promises.readFile(file, "utf8");
 }
 
-async function createLocalState(): Promise<SqlState> {
-  const { PGlite } = await import("@electric-sql/pglite");
-  const dataDir = path.join(process.cwd(), ".data", "pglite");
-  fs.mkdirSync(dataDir, { recursive: true });
-
-  const pg = await PGlite.create({ dataDir });
-  await pg.waitReady;
-
-  const client: SqlClient = {
-    async query<T>(text: string, params: readonly unknown[] = []): Promise<T[]> {
-      const result = await pg.query(text, [...params]);
-      return (result.rows ?? []).map((row) => camelize<T>(row));
-    },
-    async execute(text: string): Promise<void> {
-      await pg.exec(text);
-    },
-  };
-
-  const transaction: TransactionRunner = (fn) =>
-    pg.transaction(async (tx) => {
-      const scoped: SqlClient = {
-        async query<R>(text: string, params: readonly unknown[] = []) {
-          const result = await tx.query(text, [...params]);
-          return (result.rows ?? []).map((row) => camelize<R>(row));
-        },
-        async execute(text: string) {
-          await tx.exec(text);
-        },
-      };
-      return fn(scoped);
-    });
-
-  const state: SqlState = {
-    mode: "local",
-    client,
-    transaction,
-    ready: Promise.resolve(),
-  };
-
-  state.ready = (async () => {
-    const schema = await readSchema();
-    await pg.exec(schema);
-    const { seedIfEmpty } = await import("./seed");
-    await seedIfEmpty(client, true);
-  })();
-
-  await state.ready;
-  return state;
-}
-
 async function createSupabaseState(): Promise<SqlState> {
-  const connectionString = normalizeDatabaseUrl(
-    process.env.DATABASE_URL as string
-  );
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    throw new Error(
+      "DATABASE_URL tidak ditemukan. Isi variabel ini di Vercel Environment Variables."
+    );
+  }
+
+  const connectionString = normalizeDatabaseUrl(databaseUrl);
   const postgres = (await import("postgres")).default;
   const sql = postgres(connectionString, {
     max: Number(process.env.DATABASE_POOL_MAX ?? 3),
     idle_timeout: 20,
     connect_timeout: 15,
     prepare: false,
-    ssl:
-      process.env.DATABASE_SSL === "disable"
-        ? false
-        : process.env.NODE_ENV === "production"
-          ? "require"
-          : false,
+    ssl: process.env.DATABASE_SSL === "disable" ? false : "require",
     onnotice: () => {},
   });
 
@@ -230,11 +170,7 @@ export async function getDbState(): Promise<SqlState> {
     return globalThis.__warungFaizDb;
   }
 
-  const useSupabase = Boolean(process.env.DATABASE_URL);
-  const state = useSupabase
-    ? await createSupabaseState()
-    : await createLocalState();
-
+  const state = await createSupabaseState();
   globalThis.__warungFaizDb = state;
   return state;
 }

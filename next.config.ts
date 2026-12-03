@@ -2,10 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  turbopack: {
-    root: process.cwd(),
-  },
-  serverExternalPackages: ["@electric-sql/pglite", "postgres"],
+  serverExternalPackages: ["postgres"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },

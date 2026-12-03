@@ -126,10 +126,10 @@ export default async function AdminSettingsPage({
         </p>
         <div className="mt-3 grid gap-2 rounded-xl bg-ink-50 p-3 text-xs text-ink-600 sm:grid-cols-2">
           <p>
-            File pelanggan: <code className="font-bold">.data/uploads</code>
+            File pelanggan: <code className="font-bold">Supabase Storage (order-files)</code>
           </p>
           <p>
-            Gambar produk: <code className="font-bold">.data/product-images</code>
+            Gambar produk: <code className="font-bold">Supabase Storage (product-images)</code>
           </p>
           <p>
             File yatim siap dibersihkan:{" "}

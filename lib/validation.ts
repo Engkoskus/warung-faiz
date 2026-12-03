@@ -47,7 +47,7 @@ export const checkoutSchema = z
   .superRefine((data, ctx) => {
     if (data.shippingMethod === "delivery" && (!data.address || data.address.length < 10)) {
       ctx.addIssue({
-        code: "custom",
+        code: z.ZodIssueCode.custom,
         path: ["address"],
         message: "Alamat pengiriman minimal 10 karakter.",
       });
@@ -55,7 +55,7 @@ export const checkoutSchema = z
     const hasPrinting = data.items.some((item) => item.printingSpec);
     if (hasPrinting && data.agreeEstimate !== true) {
       ctx.addIssue({
-        code: "custom",
+        code: z.ZodIssueCode.custom,
         path: ["agreeEstimate"],
         message: "Konfirmasi bahwa harga cetak bersifat estimasi.",
       });
