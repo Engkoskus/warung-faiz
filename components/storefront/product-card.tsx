@@ -16,7 +16,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/katalog/${product.slug}`}
-      className="group surface flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-soft"
+      className="group surface flex flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-soft active:scale-[0.98] active:shadow-none"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-brand-50">
         {image ? (

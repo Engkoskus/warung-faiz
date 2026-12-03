@@ -41,6 +41,7 @@
   }
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
   body {
     background-color: var(--color-cream);
@@ -48,6 +49,7 @@
     font-family: var(--font-sans);
     min-height: 100dvh;
     text-rendering: optimizeLegibility;
+    overscroll-behavior-y: none;
   }
   ::selection {
     background: var(--color-brand-200);
@@ -116,9 +118,14 @@
       border-color 150ms ease;
     cursor: pointer;
     border: 1px solid transparent;
+    /* Better touch on mobile */
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    min-height: 44px;
   }
   .btn:active {
-    transform: translateY(1px) scale(0.995);
+    transform: translateY(1px) scale(0.98);
   }
   .btn:disabled {
     opacity: 0.55;
@@ -180,11 +187,13 @@
     background: #fff;
     border-radius: 0.85rem;
     padding: 0.7rem 0.85rem;
-    font-size: 0.9rem;
+    font-size: 1rem; /* 16px prevents iOS zoom on focus */
     color: var(--color-ink-900);
     transition:
       border-color 120ms ease,
       box-shadow 120ms ease;
+    touch-action: manipulation;
+    min-height: 44px;
   }
   .input::placeholder {
     color: var(--color-ink-400);
@@ -288,7 +297,9 @@
     background: #fff;
     border-radius: 0.7rem;
     padding: 0.6rem 0.75rem;
-    font-size: 0.85rem;
+    font-size: 1rem; /* 16px prevents iOS zoom on focus */
+    min-height: 44px;
+    touch-action: manipulation;
   }
   .admin-input:focus {
     outline: none;
@@ -370,8 +381,34 @@
   animation: marquee 30s linear infinite;
 }
 
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-slide-up {
+  animation: slide-up 0.3s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-fade-in {
+  animation: fade-in 0.2s ease both;
+}
+
 .safe-bottom {
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.pb-safe {
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }
 
 @media (prefers-reduced-motion: reduce) {

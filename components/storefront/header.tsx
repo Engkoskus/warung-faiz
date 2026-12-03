@@ -124,25 +124,25 @@ export function Header({
             </Link>
             <button
               type="button"
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-ink-200 text-ink-800 lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-ink-200 text-ink-800 transition-all active:scale-95 lg:hidden"
               aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((open) => !open)}
             >
-              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {menuOpen ? <X className="h-5 w-5 transition-transform" /> : <Menu className="h-5 w-5 transition-transform" />}
             </button>
           </div>
         </div>
 
         {menuOpen && (
-          <div className="border-t border-ink-100 bg-white lg:hidden">
+          <div className="animate-fade-up border-t border-ink-100 bg-white lg:hidden">
             <nav className="container-page grid gap-1 py-4" aria-label="Navigasi seluler">
               {NAV.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center justify-between rounded-xl px-3 py-3 text-sm font-semibold",
+                    "flex items-center justify-between rounded-xl px-4 py-3.5 text-sm font-semibold transition-all active:scale-[0.98]",
                     isActive(item.href)
                       ? "bg-brand-50 text-brand-700"
                       : "text-ink-700 hover:bg-ink-50"

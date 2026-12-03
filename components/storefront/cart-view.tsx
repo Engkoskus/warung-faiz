@@ -107,7 +107,7 @@ export function CartView({
                     <button
                       type="button"
                       onClick={() => removeItem(item.key)}
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-400 transition hover:bg-red-50 hover:text-red-600 active:scale-90"
                       aria-label={`Hapus ${item.name}`}
                     >
                       <Trash2 className="h-4 w-4" />
@@ -115,19 +115,19 @@ export function CartView({
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center rounded-lg border border-ink-200 bg-white">
+                    <div className="flex items-center rounded-xl border border-ink-200 bg-white">
                       <button
                         type="button"
-                        className="flex h-8 w-8 items-center justify-center text-ink-600 disabled:opacity-40"
+                        className="flex h-10 w-10 items-center justify-center text-ink-600 transition active:scale-90 disabled:opacity-40"
                         onClick={() => setQuantity(item.key, item.quantity - 1)}
                         disabled={item.quantity <= 1}
                         aria-label="Kurangi jumlah"
                       >
-                        <Minus className="h-3.5 w-3.5" />
+                        <Minus className="h-4 w-4" />
                       </button>
                       <input
                         type="number"
-                        className="w-12 border-x border-ink-100 py-1.5 text-center text-xs font-bold outline-none"
+                        className="w-12 border-x border-ink-100 py-2 text-center text-sm font-bold outline-none"
                         value={item.quantity}
                         min={1}
                         max={Math.max(1, Math.min(item.stock, 99))}
@@ -137,12 +137,12 @@ export function CartView({
                       />
                       <button
                         type="button"
-                        className="flex h-8 w-8 items-center justify-center text-ink-600 disabled:opacity-40"
+                        className="flex h-10 w-10 items-center justify-center text-ink-600 transition active:scale-90 disabled:opacity-40"
                         onClick={() => setQuantity(item.key, item.quantity + 1)}
                         disabled={item.quantity >= Math.min(item.stock, 99)}
                         aria-label="Tambah jumlah"
                       >
-                        <Plus className="h-3.5 w-3.5" />
+                        <Plus className="h-4 w-4" />
                       </button>
                     </div>
                     <p className="text-sm font-extrabold text-ink-950">
@@ -164,7 +164,7 @@ export function CartView({
         })}
       </div>
 
-      <aside className="surface sticky top-24 p-4 sm:p-5">
+      <aside className="surface sticky top-24 p-4 sm:p-5 lg:top-28">
         <h2 className="text-sm font-extrabold uppercase tracking-wide text-ink-500">
           Ringkasan
         </h2>

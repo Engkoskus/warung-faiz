@@ -120,27 +120,28 @@ export default async function CatalogPage({
           <h2 className="text-xs font-extrabold uppercase tracking-wide text-ink-500">
             Kategori
           </h2>
-          <div className="mt-3 flex flex-wrap gap-1.5 lg:grid lg:gap-1">
+          {/* Mobile: horizontal scroll; Desktop: vertical grid */}
+          <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto pb-1 lg:grid lg:overflow-visible lg:pb-0">
             <Link
               href={buildHref(raw, { kategori: undefined })}
               className={cn(
-                "rounded-lg px-2.5 py-1.5 text-xs font-bold transition",
+                "shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition-all active:scale-95 lg:shrink",
                 !categorySlug
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-ink-600 hover:bg-ink-50"
+                  ? "bg-brand-500 text-white shadow-sm"
+                  : "bg-ink-50 text-ink-600 hover:bg-ink-100"
               )}
             >
-              Semua kategori
+              Semua
             </Link>
             {categories.map((category) => (
               <Link
                 key={category.id}
                 href={buildHref(raw, { kategori: category.slug })}
                 className={cn(
-                  "rounded-lg px-2.5 py-1.5 text-xs font-bold transition",
+                  "shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition-all active:scale-95 lg:shrink",
                   categorySlug === category.slug
-                    ? "bg-brand-50 text-brand-700"
-                    : "text-ink-600 hover:bg-ink-50"
+                    ? "bg-brand-500 text-white shadow-sm"
+                    : "bg-ink-50 text-ink-600 hover:bg-ink-100"
                 )}
               >
                 {category.name}
@@ -150,8 +151,8 @@ export default async function CatalogPage({
         </aside>
 
         <div>
-          <div className="surface flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
-            <form action="/katalog" method="get" className="flex flex-1 gap-2">
+          <div className="surface flex flex-col gap-2 p-3">
+            <form action="/katalog" method="get" className="flex gap-2">
               {kind && <input type="hidden" name="jenis" value={kind} />}
               {categorySlug && (
                 <input type="hidden" name="kategori" value={categorySlug} />
@@ -162,11 +163,12 @@ export default async function CatalogPage({
                   className="input pl-9"
                   name="q"
                   defaultValue={search}
-                  placeholder="Cari produk atau kategori…"
+                  placeholder="Cari produk…"
                   maxLength={80}
+                  autoComplete="off"
                 />
               </label>
-              <button type="submit" className="btn btn-primary btn-sm">
+              <button type="submit" className="btn btn-primary shrink-0">
                 Cari
               </button>
             </form>
@@ -176,14 +178,14 @@ export default async function CatalogPage({
                 <input type="hidden" name="kategori" value={categorySlug} />
               )}
               {search && <input type="hidden" name="q" value={search} />}
-              <select name="urut" defaultValue={sort ?? ""} className="input py-2 text-xs">
+              <select name="urut" defaultValue={sort ?? ""} className="input flex-1">
                 {SORTS.map(([value, label]) => (
                   <option key={label} value={value}>
                     {label}
                   </option>
                 ))}
               </select>
-              <button type="submit" className="btn btn-outline btn-sm">
+              <button type="submit" className="btn btn-outline shrink-0">
                 Urutkan
               </button>
             </form>

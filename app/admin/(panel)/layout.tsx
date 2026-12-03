@@ -15,7 +15,7 @@ export default async function AdminPanelLayout({
         <AdminNav user={{ name: user.name, email: user.email, role: user.role }} />
       </aside>
       <div className="min-w-0">
-        <AdminMobileNav />
+        <AdminMobileNav user={{ name: user.name, email: user.email, role: user.role }} />
         <main className="p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
     </div>
