@@ -166,6 +166,16 @@ audit.
 
 ## Log pekerjaan terbaru
 
+### 2026-12-03 --- Admin mobile card/list khusus
+
+-   `app/globals.css`: global `max-width:100%`, `min-width:0`, `overflow-x:hidden`, `overflow-wrap`, `.admin-card`, `.admin-input`, `.btn`, `.data-table table-layout:fixed`, `.admin-mobile-list`, `.admin-table-desktop`; breakpoint 767px.
+-   `app/admin/(panel)/produk/page.tsx`: produk mobile card/list + desktop table hidden on mobile.
+-   `app/admin/(panel)/pesanan/page.tsx`: pesanan mobile card/list + desktop table hidden on mobile.
+-   `app/admin/(panel)/kategori/page.tsx`: kategori mobile card/list + desktop table hidden on mobile.
+-   Mobile admin tetap semantic actions; no data loss. Tabel desktop tetap ada di `md+`.
+-   `npm run verify` lulus typecheck + 25 test + build.
+-   Runtime mobile overflow belum diuji screenshot/Playwright pada tiga halaman karena admin DB/auth production belum sehat; perlu uji HP 320/375/414px setelah DB `28P01` selesai.
+
 ### 2026-12-02 --- Vercel region Singapore `sin1`
 
 -   `vercel.json` (baru): `{ "regions": ["sin1"] }`.
