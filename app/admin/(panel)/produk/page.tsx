@@ -48,8 +48,8 @@ export default async function AdminProductsPage({
       />
       <Banner ok={ok} error={error} />
 
-      <form action="/admin/produk" method="get" className="admin-card mb-4 flex flex-col gap-2 p-3 sm:flex-row">
-        <label className="relative flex-1">
+      <form action="/admin/produk" method="get" className="admin-card mb-4 flex w-full max-w-full flex-col gap-2 p-3 sm:flex-row">
+        <label className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
             name="q"
@@ -63,7 +63,7 @@ export default async function AdminProductsPage({
           <option value="printing">Percetakan</option>
           <option value="snack">Camilan</option>
         </select>
-        <button type="submit" className="btn btn-primary btn-sm">Filter</button>
+        <button type="submit" className="btn btn-primary btn-sm shrink-0">Filter</button>
       </form>
 
       <div className="admin-mobile-list mb-3 md:hidden">
@@ -101,10 +101,10 @@ export default async function AdminProductsPage({
                 </div>
               </dl>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Link href={`/admin/produk/${product.id}`} className="btn btn-outline btn-sm flex-1">
+                <Link href={`/admin/produk/${product.id}`} className="btn btn-outline btn-sm min-w-[110px] flex-1">
                   <Pencil className="h-3.5 w-3.5" /> Edit
                 </Link>
-                <form action={toggleProductAction} className="flex-1">
+                <form action={toggleProductAction} className="min-w-[110px] flex-1">
                   <input type="hidden" name="id" value={product.id} />
                   <button type="submit" className="btn btn-outline btn-sm w-full">
                     {product.isActive ? "Nonaktifkan" : "Aktifkan"}
@@ -121,8 +121,8 @@ export default async function AdminProductsPage({
         )}
       </div>
 
-      <div className="admin-card admin-table-desktop overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="admin-card admin-table-desktop w-full max-w-full overflow-hidden">
+        <div className="w-full max-w-full overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>

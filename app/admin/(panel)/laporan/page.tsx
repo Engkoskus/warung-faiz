@@ -59,12 +59,12 @@ export default async function AdminReportsPage({
       />
       <Banner ok={ok} error={error} />
 
-      <form action="/admin/laporan" method="get" className="admin-card mb-4 flex flex-wrap items-end gap-2 p-3">
-        <div>
+      <form action="/admin/laporan" method="get" className="admin-card mb-4 grid w-full max-w-full gap-2 p-3 sm:flex sm:flex-wrap sm:items-end">
+        <div className="w-full sm:w-auto">
           <label className="admin-label" htmlFor="report-from">Dari</label>
           <input id="report-from" type="date" name="dari" defaultValue={from} className="admin-input" />
         </div>
-        <div>
+        <div className="w-full sm:w-auto">
           <label className="admin-label" htmlFor="report-to">Sampai</label>
           <input id="report-to" type="date" name="sampai" defaultValue={to} className="admin-input" />
         </div>
@@ -108,7 +108,28 @@ export default async function AdminReportsPage({
 
         <section className="admin-card p-4">
           <h2 className="text-sm font-extrabold text-ink-900">Rekap pembayaran</h2>
-          <div className="mt-3 overflow-x-auto">
+          <div className="admin-mobile-list mt-3 md:hidden">
+            {data.paymentRecap.map((entry) => (
+              <div key={`${entry.method}-${entry.status}`} className="rounded-xl border border-ink-100 p-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold text-ink-900">
+                    {PAYMENT_METHOD_LABEL[entry.method as PaymentMethod] ?? entry.method}
+                  </p>
+                  <span className="chip chip-navy">
+                    {PAYMENT_RECORD_STATUS_LABEL[entry.status as keyof typeof PAYMENT_RECORD_STATUS_LABEL] ?? entry.status}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2 text-ink-600">
+                  <span>{entry.count} transaksi</span>
+                  <span className="font-extrabold text-ink-900">{formatIDR(entry.amount)}</span>
+                </div>
+              </div>
+            ))}
+            {data.paymentRecap.length === 0 && (
+              <p className="py-4 text-center text-xs text-ink-400">Belum ada pembayaran.</p>
+            )}
+          </div>
+          <div className="admin-table-desktop mt-3 w-full max-w-full overflow-x-auto">
             <table className="data-table">
               <thead><tr><th>Metode</th><th>Status</th><th>Jumlah</th><th>Nominal</th></tr></thead>
               <tbody>
@@ -152,7 +173,21 @@ export default async function AdminReportsPage({
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <section className="admin-card p-4">
           <h2 className="text-sm font-extrabold text-ink-900">Produk terlaris</h2>
-          <div className="mt-3 overflow-x-auto">
+          <div className="admin-mobile-list mt-3 md:hidden">
+            {data.topProducts.map((product) => (
+              <div key={`${product.name}-${product.kind}`} className="rounded-xl border border-ink-100 p-3 text-xs">
+                <p className="font-bold text-ink-900">{product.name}</p>
+                <div className="mt-2 flex items-center justify-between gap-2 text-ink-600">
+                  <span>Qty: <strong className="text-ink-800">{formatNumber(product.quantity)}</strong></span>
+                  <span className="font-extrabold text-ink-900">{formatIDR(product.revenue)}</span>
+                </div>
+              </div>
+            ))}
+            {data.topProducts.length === 0 && (
+              <p className="py-4 text-center text-xs text-ink-400">Belum ada data.</p>
+            )}
+          </div>
+          <div className="admin-table-desktop mt-3 w-full max-w-full overflow-x-auto">
             <table className="data-table">
               <thead><tr><th>Produk</th><th>Qty</th><th>Pendapatan</th></tr></thead>
               <tbody>
@@ -194,7 +229,24 @@ export default async function AdminReportsPage({
           Total nilai modal stok aktif:{" "}
           <strong className="text-ink-800">{formatIDR(data.stockRecap.reduce((sum, item) => sum + item.costValue, 0))}</strong>
         </p>
-        <div className="mt-3 max-h-64 overflow-auto">
+        <div className="admin-mobile-list mt-3 max-h-80 overflow-y-auto md:hidden">
+          {data.stockRecap.map((item, index) => (
+            <div key={`${item.name}-${item.variant ?? "base"}-${index}`} className="rounded-xl border border-ink-100 p-3 text-xs">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-ink-900">{item.name}</p>
+                  <p className="text-[0.65rem] text-ink-500">{item.variant ?? "Tanpa varian"}</p>
+                </div>
+                <span className="chip chip-navy shrink-0">{item.stock} {item.unit}</span>
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2 text-ink-600">
+                <span>Nilai modal</span>
+                <span className="font-extrabold text-ink-900">{formatIDR(item.costValue)}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="admin-table-desktop mt-3 max-h-64 w-full max-w-full overflow-auto">
           <table className="data-table">
             <thead><tr><th>Produk</th><th>Varian</th><th>Stok</th><th>Nilai modal</th></tr></thead>
             <tbody>

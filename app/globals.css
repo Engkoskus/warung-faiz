@@ -45,12 +45,26 @@
   video,
   canvas,
   table,
-  iframe {
+  iframe,
+  input,
+  select,
+  textarea,
+  button,
+  pre,
+  code,
+  figure,
+  object,
+  embed {
     max-width: 100%;
+  }
+  pre {
+    overflow-x: auto;
   }
   html {
     scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
+    max-width: 100%;
+    overflow-x: clip;
   }
   body {
     background-color: var(--color-cream);
@@ -59,7 +73,8 @@
     min-height: 100dvh;
     text-rendering: optimizeLegibility;
     overscroll-behavior-y: none;
-    overflow-x: hidden;
+    max-width: 100%;
+    overflow-x: clip;
   }
   ::selection {
     background: var(--color-brand-200);
@@ -108,6 +123,7 @@
     border: 1px solid var(--color-ink-100);
     border-radius: 1.25rem;
     box-shadow: var(--shadow-card);
+    max-width: 100%;
   }
 
   .btn {
@@ -253,6 +269,9 @@
     background: var(--color-ink-50);
     color: var(--color-ink-600);
     white-space: nowrap;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .chip-brand {
     background: var(--color-brand-100);
@@ -335,8 +354,18 @@
   }
   .admin-mobile-list {
     display: none;
+    width: 100%;
+    max-width: 100%;
   }
-  @media (max-width: 767px) {
+  .admin-mobile-list > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .admin-table-desktop {
+    width: 100%;
+    max-width: 100%;
+  }
+  @media (max-width: 767.98px) {
     .admin-mobile-list {
       display: grid;
       gap: 0.75rem;
@@ -350,7 +379,6 @@
     max-width: 100%;
     border-collapse: collapse;
     font-size: 0.82rem;
-    table-layout: fixed;
   }
   .data-table thead th {
     text-align: left;
@@ -360,7 +388,7 @@
     color: var(--color-ink-500);
     padding: 0.7rem 0.9rem;
     border-bottom: 1px solid var(--color-ink-100);
-    white-space: nowrap;
+    white-space: normal;
   }
   .data-table tbody td {
     padding: 0.8rem 0.9rem;

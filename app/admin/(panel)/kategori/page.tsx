@@ -50,10 +50,10 @@ export default async function AdminCategoriesPage({
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Link href={`/admin/kategori/${category.id}`} className="btn btn-outline btn-sm flex-1">
+              <Link href={`/admin/kategori/${category.id}`} className="btn btn-outline btn-sm min-w-[110px] flex-1">
                 <Pencil className="h-3.5 w-3.5" /> Edit
               </Link>
-              <form action={toggleCategoryAction} className="flex-1">
+              <form action={toggleCategoryAction} className="min-w-[110px] flex-1">
                 <input type="hidden" name="id" value={category.id} />
                 <button type="submit" className="btn btn-outline btn-sm w-full">
                   {category.isActive ? "Nonaktifkan" : "Aktifkan"}
@@ -67,8 +67,8 @@ export default async function AdminCategoriesPage({
         )}
       </div>
 
-      <div className="admin-card admin-table-desktop overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="admin-card admin-table-desktop w-full max-w-full overflow-hidden">
+        <div className="w-full max-w-full overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>

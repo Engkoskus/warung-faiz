@@ -165,14 +165,41 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        <section className="admin-card overflow-hidden">
+        <section className="admin-card w-full max-w-full overflow-hidden">
           <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
             <h2 className="text-sm font-extrabold text-ink-900">Pesanan terbaru</h2>
             <Link href="/admin/pesanan" className="text-[0.68rem] font-bold text-brand-700 hover:underline">
               Semua
             </Link>
           </div>
-          <div className="overflow-x-auto">
+          <div className="admin-mobile-list p-3 md:hidden">
+            {data.recentOrders.map((order) => (
+              <Link
+                key={order.id}
+                href={`/admin/pesanan/${order.id}`}
+                className="block rounded-xl border border-ink-100 bg-white p-3 transition hover:border-brand-200"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold text-brand-700">{order.orderNumber}</p>
+                    <p className="text-[0.62rem] text-ink-400">{formatDateTime(order.createdAt)}</p>
+                  </div>
+                  <StatusBadge status={order.status} />
+                </div>
+                <div className="mt-2.5 flex flex-wrap items-end justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink-800">{order.customerName}</p>
+                    <p className="break-words text-[0.65rem] text-ink-500">{order.customerWhatsapp}</p>
+                  </div>
+                  <p className="font-extrabold text-ink-900">{formatIDR(order.total)}</p>
+                </div>
+              </Link>
+            ))}
+            {data.recentOrders.length === 0 && (
+              <p className="py-6 text-center text-xs text-ink-400">Belum ada pesanan.</p>
+            )}
+          </div>
+          <div className="admin-table-desktop w-full max-w-full overflow-x-auto">
             <table className="data-table">
               <thead>
                 <tr>

@@ -66,7 +66,7 @@ export default async function AdminOrderDetailPage({
         title={order.orderNumber}
         description={`${order.customerName} · ${formatDateTime(order.createdAt)} · ${SHIPPING_METHOD_LABEL[order.shippingMethod]}`}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={order.status} />
             <Link href={`/pesanan/${order.orderNumber}`} target="_blank" className="btn btn-outline btn-sm">
               Halaman pelanggan
@@ -80,7 +80,44 @@ export default async function AdminOrderDetailPage({
         <div className="space-y-4">
           <section className="admin-card p-4 sm:p-5">
             <h2 className="text-sm font-extrabold text-ink-900">Produk</h2>
-            <div className="mt-3 overflow-x-auto">
+            <div className="admin-mobile-list mt-3 md:hidden">
+              {items.map((item) => (
+                <article key={item.id} className="rounded-xl border border-ink-100 bg-ink-50/40 p-3 text-xs">
+                  <p className="font-bold text-ink-900">{item.productName}</p>
+                  <p className="mt-0.5 text-[0.68rem] text-ink-500">
+                    {[item.variantName, item.printingSpec?.paperSize, item.printingSpec?.material, item.printingSpec?.colorMode]
+                      .filter(Boolean)
+                      .join(" · ") || item.productKind}
+                  </p>
+                  {item.note && <p className="mt-1 text-[0.68rem] italic text-ink-500">{item.note}</p>}
+                  {item.uploadedFileId && (
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <a href={`/api/files/${item.uploadedFileId}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[0.68rem] font-bold text-brand-700 hover:underline">
+                        <FileText className="h-3.5 w-3.5" /> Lihat file
+                      </a>
+                      <a href={`/api/files/${item.uploadedFileId}?download=1`} download className="inline-flex items-center gap-1 text-[0.68rem] font-bold text-emerald-700 hover:underline">
+                        <Download className="h-3.5 w-3.5" /> Unduh ke perangkat
+                      </a>
+                    </div>
+                  )}
+                  <dl className="mt-2.5 grid grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-white p-2">
+                      <dt className="text-ink-500">Harga</dt>
+                      <dd className="font-semibold text-ink-800">{formatIDR(item.unitPrice)}</dd>
+                    </div>
+                    <div className="rounded-lg bg-white p-2">
+                      <dt className="text-ink-500">Qty</dt>
+                      <dd className="font-semibold text-ink-800">{item.quantity}</dd>
+                    </div>
+                    <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg bg-white p-2">
+                      <dt className="text-ink-500">Total</dt>
+                      <dd className="font-extrabold text-ink-900">{formatIDR(item.lineTotal)}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+            <div className="admin-table-desktop mt-3 w-full max-w-full overflow-x-auto">
               <table className="data-table">
                 <thead>
                   <tr>

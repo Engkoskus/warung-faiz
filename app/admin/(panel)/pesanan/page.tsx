@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { listOrders } from "@/lib/data/orders";
-import { ORDER_STATUS_LABEL } from "@/lib/constants";
+import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from "@/lib/constants";
 import { formatDateTime, formatIDR } from "@/lib/utils";
 import { Banner, PageHeader, StatusBadge } from "@/components/admin/ui";
 
@@ -51,8 +51,8 @@ export default async function AdminOrdersPage({
       />
       <Banner ok={ok} error={error} />
 
-      <form action="/admin/pesanan" method="get" className="admin-card mb-4 grid gap-2 p-3 sm:grid-cols-[1fr_180px_150px_auto]">
-        <label className="relative">
+      <form action="/admin/pesanan" method="get" className="admin-card mb-4 grid w-full max-w-full gap-2 p-3 sm:grid-cols-[1fr_180px_150px_auto]">
+        <label className="relative min-w-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input name="q" defaultValue={q} className="admin-input pl-9" placeholder="Cari nomor, nama, WhatsApp…" />
         </label>
@@ -74,12 +74,12 @@ export default async function AdminOrdersPage({
       <div className="admin-mobile-list mb-3 md:hidden">
         {result.orders.map((order) => (
           <article key={order.id} className="admin-card p-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <Link href={`/admin/pesanan/${order.id}`} className="font-extrabold text-brand-700">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <Link href={`/admin/pesanan/${order.id}`} className="font-extrabold text-brand-700 hover:underline">
                   {order.orderNumber}
                 </Link>
-                <span className="mt-1 block text-[0.62rem] text-ink-400">{formatDateTime(order.createdAt)}</span>
+                <span className="mt-0.5 block text-[0.62rem] text-ink-400">{formatDateTime(order.createdAt)}</span>
               </div>
               <StatusBadge status={order.status} />
             </div>
@@ -96,14 +96,16 @@ export default async function AdminOrdersPage({
               </div>
               <div className="rounded-lg bg-ink-50 p-2">
                 <dt className="text-ink-500">Bayar</dt>
-                <dd className="font-semibold text-ink-800">{order.paymentStatus}</dd>
+                <dd className="font-semibold text-ink-800">
+                  {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
+                </dd>
               </div>
-              <div className="rounded-lg bg-ink-50 p-2">
+              <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg bg-ink-50 p-2">
                 <dt className="text-ink-500">Total</dt>
                 <dd className="font-extrabold text-ink-900">{formatIDR(order.total)}</dd>
               </div>
             </dl>
-            <Link href={`/admin/pesanan/${order.id}`} className="btn btn-outline btn-sm mt-2 w-full">Detail</Link>
+            <Link href={`/admin/pesanan/${order.id}`} className="btn btn-outline btn-sm mt-3 w-full">Detail</Link>
           </article>
         ))}
         {result.orders.length === 0 && (
@@ -113,8 +115,8 @@ export default async function AdminOrdersPage({
         )}
       </div>
 
-      <div className="admin-card admin-table-desktop overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="admin-card admin-table-desktop w-full max-w-full overflow-hidden">
+        <div className="w-full max-w-full overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>
@@ -148,7 +150,7 @@ export default async function AdminOrdersPage({
                   <td><StatusBadge status={order.status} /></td>
                   <td>
                     <span className={`chip ${order.paymentStatus === "paid" ? "chip-green" : order.paymentStatus === "partial" ? "chip-amber" : "chip-red"}`}>
-                      {order.paymentStatus}
+                      {PAYMENT_STATUS_LABEL[order.paymentStatus] ?? order.paymentStatus}
                     </span>
                   </td>
                   <td className="font-bold text-ink-900">{formatIDR(order.total)}</td>
