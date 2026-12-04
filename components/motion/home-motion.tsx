@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { motion } from "motion/react";
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 function prepareDrawLines(container: Element, selector: string) {
   const paths = container.querySelectorAll<SVGGeometryElement>(selector);

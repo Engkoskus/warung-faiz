@@ -54,10 +54,11 @@
     font-family: var(--font-sans);
     min-height: 100dvh;
     text-rendering: optimizeLegibility;
-    overscroll-behavior-y: none;
+    overscroll-behavior-x: none;
     overflow-x: hidden;
     max-width: 100%;
     width: 100%;
+    touch-action: pan-y;
   }
   ::selection {
     background: var(--color-brand-200);
