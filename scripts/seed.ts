@@ -14,7 +14,7 @@ async function main(): Promise<void> {
     );
   }
 
-  await seedIfEmpty(sql, mode === "local");
+  await seedIfEmpty(sql, false);
   console.log(`Seed data demo selesai (mode: ${mode}).`);
 }
 

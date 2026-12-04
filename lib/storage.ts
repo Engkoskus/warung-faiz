@@ -1,6 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
+import { createClient } from "@supabase/supabase-js";
 import { getSql } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 
@@ -12,14 +11,25 @@ const ALLOWED = new Map<string, string[]>([
   ["image/webp", [".webp"]],
 ]);
 
-function uploadDir(): string {
-  return path.join(process.cwd(), ".data", "uploads");
+const BUCKET = "order-files";
+
+function getServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    throw new AppError(
+      "Konfigurasi Supabase Storage belum lengkap (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
+      500
+    );
+  }
+  return createClient(url, key, { auth: { persistSession: false } });
 }
 
 function extensionFor(name: string, mime: string): string {
-  const ext = path.extname(name).toLowerCase();
-  if (ALLOWED.get(mime)?.includes(ext)) return ext;
-  return ALLOWED.get(mime)?.[0] ?? ".bin";
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  const allowed = ALLOWED.get(mime) ?? [];
+  if (allowed.includes(`.${ext}`)) return `.${ext}`;
+  return allowed[0] ?? ".bin";
 }
 
 function validateMagic(buffer: Buffer, mime: string): boolean {
@@ -82,18 +92,27 @@ export async function saveUploadedFile(file: File): Promise<StoredUpload> {
 
   const id = randomUUID();
   const ext = extensionFor(file.name, mime);
-  const safeName = path
-    .basename(file.name)
+  const safeName = file.name
     .replace(/[^\w.\-() ]+/g, "_")
     .slice(0, 120);
   const sha256 = createHash("sha256").update(buffer).digest("hex");
   const storagePath = `${id}${ext}`;
-  const dir = uploadDir();
 
-  fs.mkdirSync(dir, { recursive: true });
-  await fs.promises.writeFile(path.join(dir, storagePath), buffer, {
-    flag: "wx",
-  });
+  // Upload ke Supabase Storage
+  const supabase = getServiceClient();
+  const { error: uploadError } = await supabase.storage
+    .from(BUCKET)
+    .upload(storagePath, buffer, {
+      contentType: mime,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    throw new AppError(
+      `Gagal menyimpan file ke storage: ${uploadError.message}`,
+      500
+    );
+  }
 
   try {
     const sql = await getSql();
@@ -104,7 +123,8 @@ export async function saveUploadedFile(file: File): Promise<StoredUpload> {
       [id, safeName, storagePath, mime, buffer.length, sha256]
     );
   } catch (error) {
-    await fs.promises.unlink(path.join(dir, storagePath)).catch(() => {});
+    // Rollback: hapus file dari storage jika insert DB gagal
+    await supabase.storage.from(BUCKET).remove([storagePath]);
     throw error;
   }
 
@@ -133,7 +153,7 @@ export async function getFileForAuthorizedAccess(
     sizeBytes: number;
     orderId: string | null;
   };
-  localPath: string;
+  signedUrl: string;
 }> {
   const sql = await getSql();
   const rows = await sql.query<Record<string, unknown>>(
@@ -166,11 +186,17 @@ export async function getFileForAuthorizedAccess(
     orderId: (row.orderId as string | null) ?? null,
   };
 
-  const localPath = path.join(uploadDir(), path.basename(file.storagePath));
-  if (!fs.existsSync(localPath)) {
+  // Buat signed URL dari Supabase Storage (berlaku 5 menit)
+  const supabase = getServiceClient();
+  const { data, error } = await supabase.storage
+    .from(BUCKET)
+    .createSignedUrl(file.storagePath, 300);
+
+  if (error || !data?.signedUrl) {
     throw new AppError("File tidak tersedia di penyimpanan.", 404);
   }
-  return { file, localPath };
+
+  return { file, signedUrl: data.signedUrl };
 }
 
 export async function listOrderFiles(orderId: string) {

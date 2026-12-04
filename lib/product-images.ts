@@ -1,6 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
 import { AppError } from "@/lib/errors";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -9,15 +8,19 @@ const MIME_EXT = new Map<string, string>([
   ["image/png", ".png"],
   ["image/webp", ".webp"],
 ]);
-const EXT_MIME = new Map<string, string>([
-  [".jpg", "image/jpeg"],
-  [".jpeg", "image/jpeg"],
-  [".png", "image/png"],
-  [".webp", "image/webp"],
-]);
 
-function imageDir(): string {
-  return path.join(process.cwd(), ".data", "product-images");
+const BUCKET = "product-images";
+
+function getServiceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    throw new AppError(
+      "Konfigurasi Supabase Storage belum lengkap (NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY).",
+      500
+    );
+  }
+  return createClient(url, key, { auth: { persistSession: false } });
 }
 
 function validateMagic(buffer: Buffer, mime: string): boolean {
@@ -76,30 +79,38 @@ export async function saveProductImage(file: File): Promise<StoredProductImage> 
   }
 
   const fileName = `${randomUUID()}${ext}`;
-  const dir = imageDir();
-  fs.mkdirSync(dir, { recursive: true });
-  await fs.promises.writeFile(path.join(dir, fileName), buffer, { flag: "wx" });
+
+  const supabase = getServiceClient();
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(fileName, buffer, {
+      contentType: mime,
+      upsert: false,
+    });
+
+  if (error) {
+    throw new AppError(
+      `Gagal menyimpan gambar ke storage: ${error.message}`,
+      500
+    );
+  }
+
+  // Public URL — bucket product-images harus di-set Public di Supabase Dashboard
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(fileName);
 
   return {
     fileName,
-    publicPath: `/api/product-images/${fileName}`,
+    publicPath: data.publicUrl,
     mimeType: mime,
     sizeBytes: buffer.length,
   };
 }
 
-export function resolveProductImage(fileName: string): {
-  localPath: string;
-  mimeType: string;
-} | null {
-  const base = path.basename(fileName);
-  if (base !== fileName) return null;
-  const ext = path.extname(base).toLowerCase();
-  const mimeType = EXT_MIME.get(ext);
-  if (!mimeType) return null;
-  if (!/^[a-f0-9-]{36}\.(jpg|jpeg|png|webp)$/i.test(base)) return null;
-
-  const localPath = path.join(imageDir(), base);
-  if (!fs.existsSync(localPath)) return null;
-  return { localPath, mimeType };
+/**
+ * resolveProductImage tidak lagi digunakan untuk disk lokal.
+ * Gambar produk kini disimpan di Supabase Storage dan diakses via public URL.
+ * Fungsi ini tetap ada untuk backward compatibility — selalu return null.
+ */
+export function resolveProductImage(_fileName: string): null {
+  return null;
 }
