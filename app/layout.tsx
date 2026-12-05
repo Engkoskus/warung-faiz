@@ -4,7 +4,7 @@ import "@fontsource-variable/fraunces";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { CartProvider } from "@/components/cart/cart-provider";
-import { ServiceWorkerCleanup } from "@/components/pwa";
+import { InstallPrompt, ServiceWorkerRegister } from "@/components/pwa";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   description:
     "Pesan layanan percetakan dan camilan di WARUNG FAIZ. Lihat katalog, masukkan keranjang, checkout, lalu konfirmasi lewat WhatsApp. Tanpa akun, tanpa aplikasi.",
   applicationName: "WARUNG FAIZ",
+  manifest: "/manifest.webmanifest",
   keywords: [
     "warung faiz",
     "percetakan",
@@ -67,7 +68,8 @@ export default function RootLayout({
         <ToastProvider>
           <CartProvider>
             {children}
-            <ServiceWorkerCleanup />
+            <InstallPrompt />
+            <ServiceWorkerRegister />
           </CartProvider>
         </ToastProvider>
       </body>

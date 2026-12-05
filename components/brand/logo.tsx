@@ -4,9 +4,11 @@ import { cn } from "@/lib/utils";
 export function Logo({
   className,
   inverted = false,
+  animated = false,
 }: {
   className?: string;
   inverted?: boolean;
+  animated?: boolean;
 }) {
   return (
     <Link
@@ -21,7 +23,7 @@ export function Logo({
           alt=""
           width={40}
           height={40}
-          className="h-full w-full"
+          className={cn("h-full w-full", animated && "logo-wiggle")}
         />
       </span>
       <span className="leading-none">

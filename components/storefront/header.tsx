@@ -70,7 +70,7 @@ export function Header({
 
       <header className="sticky top-0 z-50 border-b border-ink-100/80 bg-white/90 backdrop-blur-xl">
         <div className="container-page flex h-16 items-center justify-between gap-4">
-          <Logo />
+          <Logo animated={pathname === "/"} />
 
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
             {NAV.slice(0, 4).map((item) => (

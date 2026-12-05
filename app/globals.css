@@ -35,6 +35,12 @@
   --shadow-card: 0 10px 30px -20px rgba(15, 36, 56, 0.35);
 }
 
+:root {
+  color-scheme: light;
+  --color-surface: #fff;
+  --color-control: #fff;
+}
+
 @layer base {
   *,
   *::before,
@@ -382,4 +388,127 @@
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@keyframes logo-wiggle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2px) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(0) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-2px) rotate(5deg);
+  }
+}
+
+.logo-wiggle {
+  animation: logo-wiggle 2.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-wiggle {
+    animation: none;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-brand-50: #2b1d13;
+    --color-brand-100: #422816;
+    --color-brand-200: #613719;
+    --color-brand-300: #895124;
+    --color-brand-700: #fdba74;
+    --color-brand-800: #fed7aa;
+    --color-brand-900: #ffedd5;
+
+    --color-ink-50: #1d2a39;
+    --color-ink-100: #253446;
+    --color-ink-200: #36475a;
+    --color-ink-300: #53667c;
+    --color-ink-400: #8aa0b7;
+    --color-ink-500: #a9bacb;
+    --color-ink-600: #c0cedb;
+    --color-ink-700: #d4dee8;
+    --color-ink-800: #e3ebf2;
+    --color-ink-900: #eff4f8;
+    --color-ink-950: #f8fafc;
+
+    --color-cream: #0c1520;
+    --color-surface: #172331;
+    --color-control: #101b28;
+
+    --color-amber-50: #352609;
+    --color-amber-100: #49340a;
+    --color-amber-200: #66500f;
+    --color-amber-600: #fbbf24;
+    --color-amber-700: #fcd34d;
+    --color-amber-800: #fde68a;
+    --color-amber-900: #fef3c7;
+
+    --color-emerald-50: #102e25;
+    --color-emerald-100: #164332;
+    --color-emerald-200: #1c6248;
+    --color-emerald-600: #34d399;
+    --color-emerald-700: #6ee7b7;
+    --color-emerald-800: #a7f3d0;
+    --color-emerald-900: #d1fae5;
+
+    --color-red-50: #381b20;
+    --color-red-200: #6d2c37;
+    --color-red-600: #f87171;
+    --color-red-700: #fca5a5;
+  }
+
+  .bg-white {
+    background-color: var(--color-surface);
+  }
+  [class~="bg-white/70"] {
+    background-color: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  }
+  [class~="bg-white/90"] {
+    background-color: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  }
+  [class~="bg-white/95"] {
+    background-color: color-mix(in srgb, var(--color-surface) 95%, transparent);
+  }
+  .border-white {
+    border-color: var(--color-ink-200);
+  }
+  .bg-ink-950 {
+    background-color: #080f18;
+  }
+  .surface,
+  .admin-card {
+    background-color: var(--color-surface);
+  }
+  .input,
+  .admin-input,
+  .btn-outline {
+    background-color: var(--color-control);
+  }
+  .btn-ink {
+    background-color: #091724;
+  }
+  .btn-ink:hover {
+    background-color: #1e344b;
+  }
+  .chip-green {
+    background: #102e25;
+    color: #a7f3d0;
+  }
+  .chip-red {
+    background: #381b20;
+    color: #fecaca;
+  }
+  .chip-amber {
+    background: #352609;
+    color: #fde68a;
+  }
 }
