@@ -71,6 +71,10 @@ export default async function AdminOrderDetailPage({
             <Link href={`/pesanan/${order.orderNumber}`} target="_blank" className="btn btn-outline btn-sm">
               Halaman pelanggan
             </Link>
+            <Link href={`/admin/pesanan/${id}/struk`} className="btn btn-outline btn-sm flex items-center gap-1.5">
+              <Printer className="h-3.5 w-3.5" />
+              Cetak Struk
+            </Link>
           </div>
         }
       />

@@ -376,7 +376,10 @@ export async function listCustomers(search?: string): Promise<Customer[]> {
     where = `where c.name ilike $1 or c.whatsapp ilike $1`;
   }
   const rows = await sql.query<Row>(
-    `select c.*,
+    `select
+       c.id, c.name, c.whatsapp, c.address, c.notes,
+       c.total_orders, c.total_spent,
+       c.created_at, c.updated_at,
        (select max(o.created_at) from orders o where o.customer_id = c.id) as last_order_at
      from customers c ${where}
      order by c.created_at desc limit 300`,
