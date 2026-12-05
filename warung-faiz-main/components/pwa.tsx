@@ -53,7 +53,7 @@ export function InstallPrompt() {
   if (!visible || !event) return null;
 
   return (
-    <div className="fixed inset-x-3 bottom-20 z-40 mx-auto max-w-md animate-fade-up sm:bottom-5 sm:left-auto sm:right-5 sm:mx-0">
+    <div className="fixed inset-x-3 bottom-20 z-40 mx-auto max-w-md sm:bottom-5 sm:left-auto sm:right-5 sm:mx-0">
       <div className="flex items-start gap-3 rounded-2xl border border-brand-200 bg-white p-4 shadow-soft">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
           <Sparkles className="h-5 w-5" />

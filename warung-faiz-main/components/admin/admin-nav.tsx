@@ -174,12 +174,12 @@ export function AdminMobileNav({ user }: { user?: { name: string; email: string;
         >
           {/* Backdrop */}
           <div
-            className="animate-fade-in absolute inset-0 bg-ink-950/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink-950/60 backdrop-blur-sm"
             onClick={() => setDrawerOpen(false)}
           />
 
           {/* Drawer panel */}
-          <div className="animate-slide-up absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-ink-950 pb-safe">
+          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-ink-950 pb-safe">
             {/* Handle & header */}
             <div className="sticky top-0 flex items-center justify-between border-b border-white/10 bg-ink-950 px-5 py-4">
               <div className="flex items-center gap-2.5">

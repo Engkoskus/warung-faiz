@@ -135,7 +135,7 @@ export function Header({
         </div>
 
         {menuOpen && (
-          <div className="animate-fade-up border-t border-ink-100 bg-white lg:hidden">
+          <div className="border-t border-ink-100 bg-white lg:hidden">
             <nav className="container-page grid gap-1 py-4" aria-label="Navigasi seluler">
               {NAV.map((item) => (
                 <Link
