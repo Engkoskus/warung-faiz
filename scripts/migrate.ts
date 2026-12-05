@@ -22,6 +22,14 @@ async function main(): Promise<void> {
   await applyMigration((schema) => sql.execute(schema), "0001_schema.sql");
   await applyMigration((schema) => sql.execute(schema), "0004_constraints.sql");
   await applyMigration((schema) => sql.execute(schema), "0005_store_location.sql");
+  await applyMigration(
+    (schema) => sql.execute(schema),
+    "0006_printing_tier_rates.sql"
+  );
+  await applyMigration(
+    (schema) => sql.execute(schema),
+    "0007_admin_push_subscriptions.sql"
+  );
 
   // RLS membutuhkan Supabase Auth (auth.uid()) dan role Supabase, jadi hanya
   // dijalankan eksplisit pada mode Supabase.

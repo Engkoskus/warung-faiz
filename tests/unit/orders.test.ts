@@ -58,11 +58,13 @@ test("pesan WhatsApp memuat nomor pesanan, item, dan total", () => {
   const message = buildOrderWhatsAppMessage(
     order,
     { storeName: "WARUNG FAIZ", whatsapp: "6282129960218" },
-    "https://example.com/pesanan/WF-261202-TEST?token=abc"
+    "https://example.com/pesanan/WF-261202-TEST?token=abc",
+    "https://example.com/admin/pesanan/o1"
   );
   assert.match(message, /Nomor pesanan: WF-261202-TEST/);
   assert.match(message, /2x Keripik Singkong Pedas \(Pedas\)/);
   assert.match(message, /Total: Rp\s?24\.000/);
   assert.match(message, /Halaman pesanan: https:\/\/example\.com/);
+  assert.match(message, /Tautan konfirmasi admin: https:\/\/example\.com\/admin\/pesanan\/o1/);
   assert.match(message, /Mohon konfirmasi pesanan saya\./);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Download, Sparkles, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -9,6 +10,8 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPrompt() {
+  const pathname = usePathname();
+  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const [installEvent, setInstallEvent] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
@@ -59,10 +62,12 @@ export function InstallPrompt() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-extrabold text-ink-900">
-            Pasang WARUNG FAIZ
+            {isAdmin ? "Pasang PWA Admin WARUNG FAIZ" : "Pasang WARUNG FAIZ"}
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-ink-500">
-            Akses katalog lebih cepat dari layar utama.
+            {isAdmin
+              ? "Pantau pesanan dan dapatkan notifikasi order baru."
+              : "Akses katalog lebih cepat dari layar utama."}
           </p>
           <div className="mt-3 flex gap-2">
             <button

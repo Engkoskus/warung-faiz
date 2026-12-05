@@ -12,7 +12,8 @@ export interface MessageOrder extends Omit<Order, "items"> {
 export function buildOrderWhatsAppMessage(
   order: MessageOrder,
   store: Pick<StoreSettings, "storeName" | "whatsapp">,
-  orderPageUrl?: string
+  orderPageUrl?: string,
+  adminOrderUrl?: string
 ): string {
   const lines: string[] = [];
   lines.push(`Halo ${store.storeName}.`);
@@ -51,6 +52,9 @@ export function buildOrderWhatsAppMessage(
   if (orderPageUrl) {
     lines.push("");
     lines.push(`Halaman pesanan: ${orderPageUrl}`);
+  }
+  if (adminOrderUrl) {
+    lines.push(`Tautan konfirmasi admin: ${adminOrderUrl}`);
   }
   lines.push("");
   lines.push("Mohon konfirmasi pesanan saya.");

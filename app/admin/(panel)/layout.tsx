@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { AdminMobileNav, AdminNav } from "@/components/admin/admin-nav";
+import { AdminPushSetup } from "@/components/admin/admin-push-setup";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,10 @@ export default async function AdminPanelLayout({
       </aside>
       <div className="min-w-0">
         <AdminMobileNav user={{ name: user.name, email: user.email, role: user.role }} />
-        <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="p-4 sm:p-6 lg:p-8">
+          <AdminPushSetup />
+          {children}
+        </main>
       </div>
     </div>
   );

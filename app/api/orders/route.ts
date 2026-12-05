@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/http";
 import { checkoutSchema } from "@/lib/validation";
 import { AppError } from "@/lib/errors";
+import { notifyAdminsOfNewOrder } from "@/lib/notifications/admin-push";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,12 +52,18 @@ export async function POST(request: NextRequest) {
     const origin = new URL(request.url).origin;
     const orderPath = `/pesanan/${encodeURIComponent(created.orderNumber)}?token=${created.token}`;
     const orderPageUrl = `${origin}${orderPath}`;
+    const adminOrderUrl = `${origin}/admin/pesanan/${encodeURIComponent(created.order.id)}`;
     const message = buildOrderWhatsAppMessage(
       { ...created.order, items: created.order.items ?? [] },
       store,
-      orderPageUrl
+      orderPageUrl,
+      adminOrderUrl
     );
     const whatsappUrl = buildWhatsAppLink(store.whatsapp, message);
+    await notifyAdminsOfNewOrder({
+      orderNumber: created.orderNumber,
+      adminOrderUrl,
+    });
 
     return NextResponse.json(
       {
