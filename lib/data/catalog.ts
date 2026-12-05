@@ -7,6 +7,7 @@ import type {
   ProductVariant,
   StoreSettings,
 } from "@/lib/types";
+import { isPrintRateTiers } from "@/lib/printing/pricing";
 
 type Row = Record<string, unknown>;
 
@@ -23,12 +24,16 @@ function parseJson<T>(value: unknown, fallback: T): T {
 }
 
 function variantFromRow(row: Row): ProductVariant {
+  const rawPrintingPrices = parseJson<unknown>(row.printingPrices, null);
   return {
     id: String(row.id),
     productId: String(row.productId),
     name: String(row.name),
     variantType: String(row.variantType ?? "Varian"),
     priceDelta: Number(row.priceDelta ?? 0),
+    printingPrices: isPrintRateTiers(rawPrintingPrices)
+      ? rawPrintingPrices
+      : null,
     stock: Number(row.stock ?? 0),
     sku: (row.sku as string | null) ?? null,
     isActive: Boolean(row.isActive),

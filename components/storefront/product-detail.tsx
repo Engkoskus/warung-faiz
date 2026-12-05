@@ -14,8 +14,19 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
-import type { PrintingSpec, Product, ProductVariant } from "@/lib/types";
+import type {
+  PrintAnalysis,
+  PrintingSpec,
+  Product,
+  ProductVariant,
+} from "@/lib/types";
 import { cn, formatIDR } from "@/lib/utils";
+import { analyzePrintFile } from "@/lib/printing/analyze-file";
+import {
+  estimatePrintPrice,
+  hasCompletePrintRates,
+  MAX_PRINT_FILES,
+} from "@/lib/printing/pricing";
 
 export interface PrintingOptions {
   sizes?: string[];
@@ -29,6 +40,7 @@ interface UploadedState {
   id: string;
   name: string;
   size: number;
+  analysis: PrintAnalysis;
 }
 
 function optionLabel(value: string | undefined, fallback: string): string {
@@ -58,7 +70,7 @@ export function ProductDetailClient({
     finishing: printingOptions.finishings?.[0] ?? "",
     designNotes: "",
   });
-  const [upload, setUpload] = useState<UploadedState | null>(null);
+  const [uploads, setUploads] = useState<UploadedState[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
@@ -66,7 +78,32 @@ export function ProductDetailClient({
   const stock = variant ? variant.stock : product.stock;
   const unitPrice = product.price + (variant?.priceDelta ?? 0);
   const lineTotal = unitPrice * quantity;
-  const maxQuantity = Math.min(stock, 99);
+  const maxQuantity = Math.floor(
+    Math.min(stock, 99) / Math.max(1, uploads.length)
+  );
+  const printRates = hasCompletePrintRates(variant?.printingPrices)
+    ? variant.printingPrices
+    : null;
+  const displayedUnitPrice = printRates
+    ? Math.min(
+        printRates.blackWhite,
+        printRates.lightColor,
+        printRates.mediumColor,
+        printRates.fullColor
+      )
+    : unitPrice;
+  const estimatedTotal =
+    uploads.length > 0
+      ? uploads.reduce(
+          (sum, file) =>
+            sum +
+            (printRates
+              ? estimatePrintPrice(file.analysis, printRates)
+              : unitPrice) *
+              quantity,
+          0
+        )
+      : lineTotal;
 
   const specSummary = useMemo(
     () =>
@@ -89,25 +126,57 @@ export function ProductDetailClient({
     setAdded(false);
   }
 
-  async function onUpload(file: File | null) {
-    if (!file) return;
+  async function onUpload(files: FileList | null) {
+    const selectedFiles = Array.from(files ?? []);
+    if (selectedFiles.length === 0) return;
+    if (selectedFiles.length + uploads.length > MAX_PRINT_FILES) {
+      setUploadError(`Maksimal ${MAX_PRINT_FILES} file per pesanan.`);
+      return;
+    }
+
     setUploadError(null);
     setUploading(true);
+    const uploaded: UploadedState[] = [];
+    const failures: string[] = [];
     try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/uploads", { method: "POST", body: form });
-      const data = (await res.json().catch(() => null)) as
-        | { id: string; name: string; size: number; error?: string }
-        | null;
-      if (!res.ok || !data?.id) {
-        throw new Error(data?.error ?? "Gagal mengunggah file.");
+      for (const file of selectedFiles) {
+        try {
+          const analysis = await analyzePrintFile(file);
+          const form = new FormData();
+          form.append("file", file);
+          const res = await fetch("/api/uploads", {
+            method: "POST",
+            body: form,
+          });
+          const data = (await res.json().catch(() => null)) as
+            | { id: string; name: string; size: number; error?: string }
+            | null;
+          if (!res.ok || !data?.id) {
+            throw new Error(data?.error ?? "Gagal mengunggah file.");
+          }
+          uploaded.push({
+            id: data.id,
+            name: data.name,
+            size: data.size,
+            analysis,
+          });
+        } catch (error) {
+          failures.push(
+            `${file.name}: ${
+              error instanceof Error ? error.message : "Analisis file gagal."
+            }`
+          );
+        }
       }
-      setUpload({ id: data.id, name: data.name, size: data.size });
-    } catch (error) {
-      setUploadError(
-        error instanceof Error ? error.message : "Gagal mengunggah file."
-      );
+      setUploads((current) => [...current, ...uploaded]);
+      if (uploaded.length > 0) {
+        const nextCount = uploads.length + uploaded.length;
+        const maxCopies = Math.floor(Math.min(stock, 99) / nextCount);
+        setQuantity((current) => Math.min(current, Math.max(1, maxCopies)));
+      }
+      if (failures.length > 0) {
+        setUploadError(failures.join(" "));
+      }
     } finally {
       setUploading(false);
     }
@@ -115,8 +184,21 @@ export function ProductDetailClient({
 
   function addToCart() {
     if (requiresVariant && !variant) return;
-    if (stock <= 0) return;
-    addItem({
+    if (stock <= 0 || maxQuantity <= 0) return;
+    const printingSpec: PrintingSpec | undefined = isPrinting
+      ? {
+          paperSize: spec.paperSize || undefined,
+          material: spec.material || undefined,
+          colorMode:
+            uploads.length > 0 && printRates
+              ? "Analisis otomatis"
+              : spec.colorMode || undefined,
+          sides: spec.sides || undefined,
+          finishing: spec.finishing || undefined,
+          designNotes: spec.designNotes?.trim() || undefined,
+        }
+      : undefined;
+    const baseItem = {
       productId: product.id,
       slug: product.slug,
       name: product.name,
@@ -124,23 +206,34 @@ export function ProductDetailClient({
       imageUrl: product.imageUrl,
       unit: product.unit,
       basePrice: product.price,
-      unitPrice,
       quantity: Math.min(quantity, maxQuantity),
       variantId: variant?.id ?? null,
       variantName: variant?.name ?? null,
-      printingSpec: isPrinting
-        ? Object.fromEntries(
-            Object.entries({
-              ...spec,
-              designNotes: spec.designNotes?.trim() || undefined,
-            }).filter(([, value]) => Boolean(value))
-          )
-        : undefined,
-      uploadId: upload?.id ?? null,
-      uploadName: upload?.name ?? null,
+      printingSpec,
       note: note.trim() || undefined,
       stock,
-    });
+    };
+
+    if (uploads.length > 0) {
+      uploads.forEach((file) => {
+        addItem({
+          ...baseItem,
+          unitPrice: printRates
+            ? estimatePrintPrice(file.analysis, printRates)
+            : unitPrice,
+          uploadId: file.id,
+          uploadName: file.name,
+          printAnalysis: file.analysis,
+        });
+      });
+    } else {
+      addItem({
+        ...baseItem,
+        unitPrice,
+        uploadId: null,
+        uploadName: null,
+      });
+    }
     setAdded(true);
   }
 
@@ -194,12 +287,12 @@ export function ProductDetailClient({
 
         <div className="mt-5 flex flex-wrap items-end gap-3">
           <p className="text-2xl font-extrabold text-ink-950">
-            {formatIDR(unitPrice)}
+            {formatIDR(displayedUnitPrice)}
             <span className="ml-1 text-xs font-semibold text-ink-400">
-              /{product.unit}
+              /{printRates ? "halaman (mulai dari)" : product.unit}
             </span>
           </p>
-          {product.compareAtPrice && product.compareAtPrice > unitPrice && (
+          {!printRates && product.compareAtPrice && product.compareAtPrice > unitPrice && (
             <p className="pb-1 text-sm text-ink-400 line-through">
               {formatIDR(product.compareAtPrice)}
             </p>
@@ -227,7 +320,18 @@ export function ProductDetailClient({
                     type="button"
                     onClick={() => {
                       setVariant(item);
-                      setQuantity((q) => Math.min(q, Math.max(1, item.stock)));
+                      setQuantity((q) =>
+                        Math.min(
+                          q,
+                          Math.max(
+                            1,
+                            Math.floor(
+                              Math.min(item.stock, 99) /
+                                Math.max(1, uploads.length)
+                            )
+                          )
+                        )
+                      );
                       setAdded(false);
                     }}
                     className={cn(
@@ -285,20 +389,27 @@ export function ProductDetailClient({
                   </select>
                 </Field>
               )}
-              {printingOptions.colors && printingOptions.colors.length > 0 && (
-                <Field label="Warna">
-                  <select
-                    className="input"
-                    value={spec.colorMode}
-                    onChange={(e) => setSpecValue("colorMode", e.target.value)}
-                  >
-                    {printingOptions.colors.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
+              {!printRates &&
+                printingOptions.colors &&
+                printingOptions.colors.length > 0 && (
+                  <Field label="Warna">
+                    <select
+                      className="input"
+                      value={spec.colorMode}
+                      onChange={(e) => setSpecValue("colorMode", e.target.value)}
+                    >
+                      {printingOptions.colors.map((value) => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+              {printRates && (
+                <p className="sm:col-span-2 rounded-lg bg-brand-50 px-3 py-2 text-[0.7rem] font-semibold text-brand-800">
+                  Mode hitam-putih atau warna akan dianalisis otomatis dari file.
+                </p>
               )}
               {printingOptions.sides && printingOptions.sides.length > 0 && (
                 <Field label="Sisi cetak">
@@ -346,30 +457,49 @@ export function ProductDetailClient({
 
           {isPrinting && (
             <div>
-              <p className="label">File desain / dokumen (opsional)</p>
-              {upload ? (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-bold text-emerald-900">
-                      {upload.name}
-                    </p>
-                    <p className="text-[0.65rem] text-emerald-700">
-                      {(upload.size / 1024 / 1024).toFixed(2)} MB · terunggah
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUpload(null);
-                      if (fileInput.current) fileInput.current.value = "";
-                    }}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-100"
-                    aria-label="Hapus file"
+              <p className="label">File untuk dicetak (opsional)</p>
+              <div className="space-y-2">
+                {uploads.map((file) => (
+                  <div
+                    key={file.id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ) : (
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-emerald-900">
+                        {file.name}
+                      </p>
+                      <p className="text-[0.65rem] text-emerald-700">
+                        {(file.size / 1024 / 1024).toFixed(2)} MB ·{" "}
+                        {file.analysis.pageCount} halaman
+                      </p>
+                      <p className="text-[0.62rem] text-emerald-700">
+                        B/W {file.analysis.blackWhitePages} · ringan{" "}
+                        {file.analysis.lightColorPages} · sedang{" "}
+                        {file.analysis.mediumColorPages} · full{" "}
+                        {file.analysis.fullColorPages}
+                      </p>
+                      {printRates && (
+                        <p className="text-[0.62rem] font-semibold text-emerald-800">
+                          Estimasi {formatIDR(estimatePrintPrice(file.analysis, printRates))} per file
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUploads((current) =>
+                          current.filter((item) => item.id !== file.id)
+                        )
+                      }
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-100"
+                      aria-label={`Hapus ${file.name}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {uploads.length < MAX_PRINT_FILES && (
                 <label className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-ink-200 bg-ink-50/50 px-4 py-5 text-center transition hover:border-brand-300 hover:bg-brand-50">
                   {uploading ? (
                     <Loader2 className="h-5 w-5 animate-spin text-brand-600" />
@@ -377,35 +507,42 @@ export function ProductDetailClient({
                     <UploadCloud className="h-5 w-5 text-brand-600" />
                   )}
                   <span className="text-xs font-bold text-ink-700">
-                    {uploading ? "Mengunggah..." : "Pilih file PDF, JPG, PNG, atau WebP"}
+                    {uploading ? "Menganalisis dan mengunggah..." : "Pilih file PDF atau foto"}
                   </span>
                   <span className="text-[0.65rem] text-ink-400">
-                    Maksimal 10 MB
+                    Maksimal 10 MB per file · hingga {MAX_PRINT_FILES} file
                   </span>
                   <input
                     ref={fileInput}
                     type="file"
                     className="sr-only"
                     accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                    multiple
                     disabled={uploading}
-                    onChange={(e) => onUpload(e.target.files?.[0] ?? null)}
+                    onChange={(event) => {
+                      void onUpload(event.target.files);
+                      event.target.value = "";
+                    }}
                   />
                 </label>
               )}
+              <p className="hint">
+                Word, Excel, atau PowerPoint perlu disimpan sebagai PDF terlebih
+                dahulu. Analisis warna adalah estimasi; admin tetap memeriksa harga.
+              </p>
               {uploadError && (
                 <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-red-600">
                   <AlertTriangle className="h-3.5 w-3.5" /> {uploadError}
                 </p>
               )}
-              <p className="hint">
-                Bisa juga mengirim file melalui WhatsApp setelah pesanan tercatat.
-              </p>
             </div>
           )}
 
           <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-end">
             <div>
-              <p className="label">Jumlah</p>
+              <p className="label">
+                {uploads.length > 0 ? "Salinan per file" : "Jumlah"}
+              </p>
               <div className="flex items-center rounded-xl border border-ink-200 bg-white">
                 <button
                   type="button"
@@ -435,7 +572,7 @@ export function ProductDetailClient({
                   type="button"
                   className="flex h-10 w-10 items-center justify-center text-ink-600 disabled:opacity-40"
                   onClick={() => setQuantity((q) => Math.min(maxQuantity, q + 1))}
-                  disabled={quantity >= maxQuantity}
+                  disabled={maxQuantity <= 0 || quantity >= maxQuantity}
                   aria-label="Tambah jumlah"
                 >
                   <Plus className="h-4 w-4" />
@@ -452,6 +589,11 @@ export function ProductDetailClient({
               />
             </Field>
           </div>
+          {uploads.length > stock && (
+            <p className="text-xs font-semibold text-red-600">
+              Jumlah file melebihi stok layanan yang tersedia.
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-4">
             <div>
@@ -459,22 +601,28 @@ export function ProductDetailClient({
                 Subtotal
               </p>
               <p className="text-xl font-extrabold text-ink-950">
-                {formatIDR(lineTotal)}
+                {formatIDR(estimatedTotal)}
               </p>
               {isPrinting && (
                 <p className="mt-0.5 text-[0.65rem] text-amber-700">
-                  Harga cetak dapat dikonfirmasi admin.
+                  {uploads.length > 0 && !printRates
+                    ? "Tarif per kelas warna belum diatur; admin akan menentukan estimasi."
+                    : "Estimasi cetak dapat dikonfirmasi admin."}
                 </p>
               )}
             </div>
             <button
               type="button"
               onClick={addToCart}
-              disabled={stock <= 0 || uploading}
+              disabled={stock <= 0 || maxQuantity <= 0 || uploading}
               className="btn btn-primary min-w-44 flex-1 sm:flex-none"
             >
               <ShoppingBag className="h-4 w-4" />
-              {stock <= 0 ? "Stok habis" : "Tambah ke keranjang"}
+              {stock <= 0
+                ? "Stok habis"
+                : maxQuantity <= 0
+                  ? "File melebihi stok"
+                  : "Tambah ke keranjang"}
             </button>
           </div>
 

@@ -10,12 +10,16 @@ import {
   Truck,
 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
+import type { PrintingSpec } from "@/lib/types";
 import { formatIDR, safeImageUrl } from "@/lib/utils";
 
-function specText(spec: Record<string, string | undefined> | undefined): string {
+function specText(spec: PrintingSpec | undefined): string {
   if (!spec) return "";
   return Object.entries(spec)
-    .filter(([key, value]) => value && key !== "designNotes")
+    .filter(
+      ([key, value]) =>
+        typeof value === "string" && value && key !== "designNotes"
+    )
     .map(([, value]) => value)
     .join(" · ");
 }
@@ -91,7 +95,10 @@ export function CartView({
                       </Link>
                       <p className="mt-0.5 text-[0.7rem] text-ink-500">
                         {item.variantName ? `${item.variantName} · ` : ""}
-                        {formatIDR(item.unitPrice)} / {item.unit}
+                        {formatIDR(item.unitPrice)} /{" "}
+                        {item.printAnalysis
+                          ? `file (${item.printAnalysis.pageCount} hlm)`
+                          : item.unit}
                       </p>
                       {spec && (
                         <p className="mt-0.5 line-clamp-1 text-[0.65rem] text-ink-400">
@@ -101,6 +108,14 @@ export function CartView({
                       {item.uploadName && (
                         <p className="mt-0.5 truncate text-[0.65rem] font-semibold text-emerald-700">
                           File: {item.uploadName}
+                        </p>
+                      )}
+                      {item.printAnalysis && (
+                        <p className="mt-0.5 text-[0.62rem] text-ink-400">
+                          Estimasi halaman: B/W {item.printAnalysis.blackWhitePages},
+                          ringan {item.printAnalysis.lightColorPages}, sedang{" "}
+                          {item.printAnalysis.mediumColorPages}, full{" "}
+                          {item.printAnalysis.fullColorPages}
                         </p>
                       )}
                     </div>

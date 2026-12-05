@@ -20,12 +20,38 @@ export const printingSpecSchema = z.object({
   designNotes: z.string().trim().max(500).optional(),
 });
 
+export const printAnalysisSchema = z
+  .object({
+    pageCount: z.number().int().min(1).max(300),
+    blackWhitePages: z.number().int().min(0).max(300),
+    lightColorPages: z.number().int().min(0).max(300),
+    mediumColorPages: z.number().int().min(0).max(300),
+    fullColorPages: z.number().int().min(0).max(300),
+  })
+  .refine(
+    (analysis) =>
+      analysis.blackWhitePages +
+        analysis.lightColorPages +
+        analysis.mediumColorPages +
+        analysis.fullColorPages ===
+      analysis.pageCount,
+    "Rincian halaman file cetak tidak valid."
+  );
+
+const printRateTiersSchema = z.object({
+  blackWhite: z.coerce.number().int().min(0).max(100_000_000),
+  lightColor: z.coerce.number().int().min(0).max(100_000_000),
+  mediumColor: z.coerce.number().int().min(0).max(100_000_000),
+  fullColor: z.coerce.number().int().min(0).max(100_000_000),
+});
+
 export const checkoutItemSchema = z.object({
   productId: z.string().trim().min(1).max(80),
   variantId: z.string().trim().max(80).nullable().optional(),
   quantity: z.number().int().min(1).max(99),
   note: z.string().trim().max(300).nullable().optional(),
   printingSpec: printingSpecSchema.nullable().optional(),
+  printAnalysis: printAnalysisSchema.optional(),
   uploadId: z.string().trim().max(80).nullable().optional(),
 });
 
@@ -52,12 +78,28 @@ export const checkoutSchema = z
         message: "Alamat pengiriman minimal 10 karakter.",
       });
     }
-    const hasPrinting = data.items.some((item) => item.printingSpec);
+    const hasPrinting = data.items.some(
+      (item) => item.printingSpec || item.printAnalysis || item.uploadId
+    );
     if (hasPrinting && data.agreeEstimate !== true) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["agreeEstimate"],
         message: "Konfirmasi bahwa harga cetak bersifat estimasi.",
+      });
+    }
+    if (data.items.some((item) => item.printAnalysis && !item.uploadId)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["items"],
+        message: "Analisis cetak harus terhubung dengan file yang diunggah.",
+      });
+    }
+    if (data.items.filter((item) => item.uploadId).length > 15) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["items"],
+        message: "Maksimal 15 file cetak per pesanan.",
       });
     }
   });
@@ -121,6 +163,7 @@ const variantInputSchema = z.object({
   name: z.string().trim().min(1).max(60),
   variantType: z.string().trim().max(40).default("Varian"),
   priceDelta: z.coerce.number().int().min(-1_000_000).max(10_000_000).default(0),
+  printingPrices: printRateTiersSchema.nullable().optional(),
   stock: z.coerce.number().int().min(0).max(1_000_000).default(0),
   sku: z.string().trim().max(60).optional(),
   isActive: z.boolean().default(true),

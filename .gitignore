@@ -7,6 +7,7 @@ node_modules/
 .next/
 out/
 build/
+public/pdf.worker.mjs
 next-env.d.ts
 *.tsbuildinfo
 

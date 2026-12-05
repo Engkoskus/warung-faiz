@@ -165,6 +165,15 @@ export default async function OrderDetailPage({
                         {item.variantName ? ` · ${item.variantName}` : ""}
                       </p>
                       {spec && <p className="mt-0.5 text-[0.65rem] text-ink-500">{spec}</p>}
+                      {item.printingSpec?.analysis && (
+                        <p className="mt-0.5 text-[0.62rem] text-ink-400">
+                          Estimasi {item.printingSpec.analysis.pageCount} halaman:
+                          {" "}B/W {item.printingSpec.analysis.blackWhitePages},
+                          {" "}ringan {item.printingSpec.analysis.lightColorPages},
+                          {" "}sedang {item.printingSpec.analysis.mediumColorPages},
+                          {" "}full {item.printingSpec.analysis.fullColorPages}
+                        </p>
+                      )}
                       {item.printingSpec?.designNotes && (
                         <p className="mt-0.5 text-[0.65rem] italic text-ink-400">
                           Catatan desain: {item.printingSpec.designNotes}

@@ -5,6 +5,26 @@ export type PaymentMethod = "transfer" | "qris" | "cash";
 export type PaymentStatus = "unpaid" | "partial" | "paid" | "refunded";
 export type DesignStatus = "not_required" | "pending" | "approved" | "revision";
 export type PriceStatus = "not_required" | "pending" | "confirmed";
+export type PrintColorTier =
+  | "blackWhite"
+  | "lightColor"
+  | "mediumColor"
+  | "fullColor";
+
+export interface PrintRateTiers {
+  blackWhite: number;
+  lightColor: number;
+  mediumColor: number;
+  fullColor: number;
+}
+
+export interface PrintAnalysis {
+  pageCount: number;
+  blackWhitePages: number;
+  lightColorPages: number;
+  mediumColorPages: number;
+  fullColorPages: number;
+}
 
 export type OrderStatus =
   // printing
@@ -44,6 +64,7 @@ export interface ProductVariant {
   name: string;
   variantType: string;
   priceDelta: number;
+  printingPrices?: PrintRateTiers | null;
   stock: number;
   sku: string | null;
   isActive: boolean;
@@ -102,7 +123,8 @@ export interface PrintingSpec {
   sides?: string;
   finishing?: string;
   designNotes?: string;
-  [key: string]: string | undefined;
+  analysis?: PrintAnalysis;
+  [key: string]: string | PrintAnalysis | undefined;
 }
 
 export interface CartLine {
@@ -119,6 +141,7 @@ export interface CartLine {
   variantId?: string | null;
   variantName?: string | null;
   printingSpec?: PrintingSpec;
+  printAnalysis?: PrintAnalysis;
   uploadId?: string | null;
   uploadName?: string | null;
   note?: string;

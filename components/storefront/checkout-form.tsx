@@ -148,6 +148,7 @@ export function CheckoutForm({
             quantity: item.quantity,
             note: item.note ?? null,
             printingSpec: item.printingSpec ?? null,
+            printAnalysis: item.printAnalysis,
             uploadId: item.uploadId ?? null,
           })),
         }),
@@ -363,6 +364,12 @@ export function CheckoutForm({
                 <p className="text-ink-400">
                   {item.quantity}x {item.variantName ? `${item.variantName}` : ""}
                 </p>
+                {item.printAnalysis && (
+                  <p className="text-[0.65rem] text-ink-400">
+                    {item.printAnalysis.pageCount} hlm · estimasi{" "}
+                    {formatIDR(item.unitPrice)}/file
+                  </p>
+                )}
               </div>
               <span className="shrink-0 font-semibold text-ink-700">
                 {formatIDR(item.unitPrice * item.quantity)}

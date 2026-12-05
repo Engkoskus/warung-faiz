@@ -15,6 +15,10 @@ import type {
   PrintingSpec,
   StatusHistory,
 } from "@/lib/types";
+import {
+  estimatePrintPrice,
+  hasCompletePrintRates,
+} from "@/lib/printing/pricing";
 import { normalizeWhatsapp } from "@/lib/utils";
 import type { CheckoutInput } from "@/lib/validation";
 
@@ -34,6 +38,15 @@ function parseSpec(value: unknown): PrintingSpec {
     }
   }
   return {};
+}
+
+function parseJsonValue(value: unknown): unknown {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
 }
 
 export function mapOrder(row: Row, includeToken = false): Order {
@@ -251,6 +264,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
 
     const lines: ResolvedLine[] = [];
     const seenUploads = new Set<string>();
+    const reservedStock = new Map<string, number>();
 
     for (const item of input.items) {
       const productRows = await tx.query<Row>(
@@ -267,6 +281,13 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
       }
       if (product.kind === "snack" && item.printingSpec) {
         throw new AppError("Spesifikasi cetak tidak berlaku untuk camilan.");
+      }
+      if (product.kind === "printing" && input.agreeEstimate !== true) {
+        throw new AppError(
+          "Konfirmasi bahwa harga cetak bersifat estimasi.",
+          400,
+          "PRINT_ESTIMATE_REQUIRED"
+        );
       }
 
       let variant: Row | null = null;
@@ -304,12 +325,24 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
       const available = variant
         ? Number(variant.stock)
         : Number(product.stock);
-      if (available < item.quantity) {
+      const stockKey = variant
+        ? `variant:${String(variant.id)}`
+        : `product:${String(product.id)}`;
+      const alreadyReserved = reservedStock.get(stockKey) ?? 0;
+      if (available - alreadyReserved < item.quantity) {
         throw new AppError(
-          `Stok ${String(product.name)} tidak mencukupi. Tersedia ${available}.`,
+          `Stok ${String(product.name)} tidak mencukupi. Tersedia ${Math.max(0, available - alreadyReserved)}.`,
           409,
           "INSUFFICIENT_STOCK"
         );
+      }
+      reservedStock.set(stockKey, alreadyReserved + item.quantity);
+
+      if (item.printAnalysis && product.kind !== "printing") {
+        throw new AppError("Analisis file hanya berlaku untuk produk cetak.");
+      }
+      if (item.printAnalysis && !item.uploadId) {
+        throw new AppError("Analisis cetak harus terhubung dengan file.");
       }
 
       if (item.uploadId) {
@@ -333,9 +366,45 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         seenUploads.add(item.uploadId);
       }
 
-      const unitPrice =
+      const configuredPrintRates = variant
+        ? parseJsonValue(variant.printingPrices)
+        : null;
+      const hasConfiguredPrintRates =
+        product.kind === "printing" &&
+        hasCompletePrintRates(configuredPrintRates);
+      if (
+        item.uploadId &&
+        hasConfiguredPrintRates &&
+        !item.printAnalysis
+      ) {
+        throw new AppError(
+          "File cetak belum dianalisis. Unggah ulang file sebelum checkout.",
+          400,
+          "PRINT_ANALYSIS_REQUIRED"
+        );
+      }
+
+      const baseUnitPrice =
         Number(product.price) + (variant ? Number(variant.priceDelta) : 0);
+      const unitPrice =
+        hasConfiguredPrintRates && item.printAnalysis
+          ? estimatePrintPrice(item.printAnalysis, configuredPrintRates)
+          : baseUnitPrice;
       const lineTotal = unitPrice * item.quantity;
+      const printingSpec: PrintingSpec =
+        product.kind === "printing"
+          ? {
+              ...(item.printingSpec ?? {}),
+              ...(item.printAnalysis
+                ? {
+                    analysis: item.printAnalysis,
+                    ...(hasConfiguredPrintRates
+                      ? { colorMode: "Analisis otomatis" }
+                      : {}),
+                  }
+                : {}),
+            }
+          : {};
 
       lines.push({
         productId: String(product.id),
@@ -349,8 +418,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         costPrice: Number(product.costPrice ?? 0),
         lineTotal,
         note: item.note?.trim() || null,
-        printingSpec:
-          product.kind === "printing" ? (item.printingSpec ?? {}) : {},
+        printingSpec,
         uploadId: item.uploadId ?? null,
       });
     }

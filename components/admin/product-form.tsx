@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ImageIcon, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { saveProductFormAction } from "@/app/admin/actions";
-import type { Category, Product } from "@/lib/types";
+import type { Category, PrintRateTiers, Product } from "@/lib/types";
 import { safeImageUrl } from "@/lib/utils";
 
 interface VariantRow {
@@ -12,10 +12,18 @@ interface VariantRow {
   name: string;
   variantType: string;
   priceDelta: number;
+  printingPrices?: PrintRateTiers | null;
   stock: number;
   sku?: string;
   isActive: boolean;
 }
+
+const PRINT_RATE_FIELDS = [
+  { key: "blackWhite", label: "Hitam putih" },
+  { key: "lightColor", label: "Warna ringan" },
+  { key: "mediumColor", label: "Warna sedang" },
+  { key: "fullColor", label: "Full color" },
+] satisfies Array<{ key: keyof PrintRateTiers; label: string }>;
 
 function initialVariants(product?: Product): VariantRow[] {
   return (product?.variants ?? []).map((variant) => ({
@@ -23,6 +31,7 @@ function initialVariants(product?: Product): VariantRow[] {
     name: variant.name,
     variantType: variant.variantType,
     priceDelta: variant.priceDelta,
+    printingPrices: variant.printingPrices ?? null,
     stock: variant.stock,
     sku: variant.sku ?? "",
     isActive: variant.isActive,
@@ -85,11 +94,39 @@ export function ProductForm({
         name: "",
         variantType: "Varian",
         priceDelta: 0,
+        printingPrices:
+          kind === "printing"
+            ? { blackWhite: 0, lightColor: 0, mediumColor: 0, fullColor: 0 }
+            : null,
         stock: 0,
         sku: "",
         isActive: true,
       },
     ]);
+  }
+
+  function updateVariantPrice(
+    index: number,
+    key: keyof PrintRateTiers,
+    value: number
+  ) {
+    setVariants((current) =>
+      current.map((variant, i) =>
+        i === index
+          ? {
+              ...variant,
+              printingPrices: {
+                blackWhite: 0,
+                lightColor: 0,
+                mediumColor: 0,
+                fullColor: 0,
+                ...variant.printingPrices,
+                [key]: value,
+              },
+            }
+          : variant
+      )
+    );
   }
 
   const filteredCategories = categories.filter((category) => category.kind === kind);
@@ -234,7 +271,10 @@ export function ProductForm({
         <div className="flex items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-extrabold text-ink-900">Varian</h2>
-            <p className="hint">Isi bila produk memiliki ukuran/rasa/bahan berbeda. Stok mengikuti varian.</p>
+            <p className="hint">
+              Isi bila produk memiliki ukuran/rasa/bahan berbeda. Stok mengikuti varian.
+              Untuk percetakan, atur harga per halaman pada setiap ukuran.
+            </p>
           </div>
           <button type="button" onClick={addVariant} className="btn btn-outline btn-sm">
             <Plus className="h-3.5 w-3.5" /> Varian
@@ -248,36 +288,73 @@ export function ProductForm({
         ) : (
           <div className="mt-3 space-y-2">
             {variants.map((variant, index) => (
-              <div key={variant.id ?? `new-${index}`} className="grid gap-2 rounded-xl border border-ink-100 p-3 sm:grid-cols-[1.2fr_1fr_0.8fr_0.8fr_auto_auto] sm:items-end">
-                <div>
-                  <label className="admin-label">Nama</label>
-                  <input className="admin-input" value={variant.name} onChange={(e) => updateVariant(index, { name: e.target.value })} required />
+              <div
+                key={variant.id ?? `new-${index}`}
+                className="rounded-xl border border-ink-100 p-3"
+              >
+                <div className="grid gap-2 sm:grid-cols-[1.2fr_1fr_0.8fr_0.8fr_auto_auto] sm:items-end">
+                  <div>
+                    <label className="admin-label">Nama</label>
+                    <input className="admin-input" value={variant.name} onChange={(e) => updateVariant(index, { name: e.target.value })} required />
+                  </div>
+                  <div>
+                    <label className="admin-label">Tipe</label>
+                    <input className="admin-input" value={variant.variantType} onChange={(e) => updateVariant(index, { variantType: e.target.value })} />
+                  </div>
+                  <div>
+                    <label className="admin-label">+Harga varian</label>
+                    <input type="number" className="admin-input" value={variant.priceDelta} onChange={(e) => updateVariant(index, { priceDelta: Number(e.target.value) })} />
+                  </div>
+                  <div>
+                    <label className="admin-label">Stok</label>
+                    <input type="number" min={0} className="admin-input" value={variant.stock} onChange={(e) => updateVariant(index, { stock: Number(e.target.value) })} />
+                  </div>
+                  <label className="flex items-center gap-1.5 pb-2 text-[0.68rem] font-bold text-ink-600">
+                    <input type="checkbox" checked={variant.isActive} onChange={(e) => updateVariant(index, { isActive: e.target.checked })} className="h-4 w-4 accent-brand-600" />
+                    Aktif
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setVariants((current) => current.filter((_, i) => i !== index))}
+                    className="mb-1 flex h-8 w-8 items-center justify-center rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600"
+                    aria-label="Hapus varian"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  {variant.id && <input type="hidden" value={variant.id} readOnly />}
                 </div>
-                <div>
-                  <label className="admin-label">Tipe</label>
-                  <input className="admin-input" value={variant.variantType} onChange={(e) => updateVariant(index, { variantType: e.target.value })} />
-                </div>
-                <div>
-                  <label className="admin-label">+Harga</label>
-                  <input type="number" className="admin-input" value={variant.priceDelta} onChange={(e) => updateVariant(index, { priceDelta: Number(e.target.value) })} />
-                </div>
-                <div>
-                  <label className="admin-label">Stok</label>
-                  <input type="number" min={0} className="admin-input" value={variant.stock} onChange={(e) => updateVariant(index, { stock: Number(e.target.value) })} />
-                </div>
-                <label className="flex items-center gap-1.5 pb-2 text-[0.68rem] font-bold text-ink-600">
-                  <input type="checkbox" checked={variant.isActive} onChange={(e) => updateVariant(index, { isActive: e.target.checked })} className="h-4 w-4 accent-brand-600" />
-                  Aktif
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setVariants((current) => current.filter((_, i) => i !== index))}
-                  className="mb-1 flex h-8 w-8 items-center justify-center rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600"
-                  aria-label="Hapus varian"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-                {variant.id && <input type="hidden" value={variant.id} readOnly />}
+                {kind === "printing" && (
+                  <div className="mt-3 border-t border-ink-100 pt-3">
+                    <p className="admin-label">Tarif estimasi per halaman</p>
+                    <p className="hint mb-2">
+                      Isi keempat tarif dengan nilai di atas nol untuk
+                      mengaktifkan hitung otomatis pada varian ini.
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                      {PRINT_RATE_FIELDS.map(({ key, label }) => {
+                        return (
+                          <label key={key} className="text-[0.68rem] font-semibold text-ink-600">
+                            {label}
+                            <input
+                              type="number"
+                              min={0}
+                              max={100_000_000}
+                              className="admin-input mt-1"
+                              value={variant.printingPrices?.[key] ?? 0}
+                              onChange={(event) =>
+                                updateVariantPrice(
+                                  index,
+                                  key,
+                                  Number(event.target.value)
+                                )
+                              }
+                            />
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

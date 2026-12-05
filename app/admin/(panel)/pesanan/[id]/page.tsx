@@ -93,6 +93,15 @@ export default async function AdminOrderDetailPage({
                       .filter(Boolean)
                       .join(" · ") || item.productKind}
                   </p>
+                  {item.printingSpec?.analysis && (
+                    <p className="mt-1 text-[0.65rem] font-semibold text-brand-700">
+                      Analisis {item.printingSpec.analysis.pageCount} halaman:
+                      {" "}B/W {item.printingSpec.analysis.blackWhitePages},
+                      {" "}ringan {item.printingSpec.analysis.lightColorPages},
+                      {" "}sedang {item.printingSpec.analysis.mediumColorPages},
+                      {" "}full {item.printingSpec.analysis.fullColorPages}
+                    </p>
+                  )}
                   {item.note && <p className="mt-1 text-[0.68rem] italic text-ink-500">{item.note}</p>}
                   {item.uploadedFileId && (
                     <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -141,6 +150,15 @@ export default async function AdminOrderDetailPage({
                             .filter(Boolean)
                             .join(" · ") || item.productKind}
                         </p>
+                        {item.printingSpec?.analysis && (
+                          <p className="mt-1 text-[0.62rem] font-semibold text-brand-700">
+                            Analisis {item.printingSpec.analysis.pageCount} hlm:
+                            {" "}B/W {item.printingSpec.analysis.blackWhitePages},
+                            {" "}ringan {item.printingSpec.analysis.lightColorPages},
+                            {" "}sedang {item.printingSpec.analysis.mediumColorPages},
+                            {" "}full {item.printingSpec.analysis.fullColorPages}
+                          </p>
+                        )}
                         {item.note && <p className="mt-0.5 text-[0.62rem] italic text-ink-400">{item.note}</p>}
                         {item.uploadedFileId && (
                           <div className="mt-1 flex flex-wrap items-center gap-2">

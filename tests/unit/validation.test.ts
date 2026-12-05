@@ -59,6 +59,75 @@ test("checkout percetakan wajib menyetujui estimasi harga", () => {
   assert.equal(withAgreement.success, true);
 });
 
+test("checkout validasi analisis cetak harus memiliki file dan batas halaman", () => {
+  const analysis = {
+    pageCount: 2,
+    blackWhitePages: 1,
+    lightColorPages: 0,
+    mediumColorPages: 1,
+    fullColorPages: 0,
+  };
+  const valid = checkoutSchema.safeParse({
+    ...baseCheckout,
+    agreeEstimate: true,
+    items: [
+      {
+        productId: "prd-undangan",
+        quantity: 1,
+        printingSpec: { paperSize: "A5" },
+        uploadId: "upload-1",
+        printAnalysis: analysis,
+      },
+    ],
+  });
+  assert.equal(valid.success, true);
+
+  const withoutFile = checkoutSchema.safeParse({
+    ...baseCheckout,
+    agreeEstimate: true,
+    items: [
+      {
+        productId: "prd-undangan",
+        quantity: 1,
+        printingSpec: { paperSize: "A5" },
+        printAnalysis: analysis,
+      },
+    ],
+  });
+  assert.equal(withoutFile.success, false);
+
+  const tooManyPages = checkoutSchema.safeParse({
+    ...baseCheckout,
+    agreeEstimate: true,
+    items: [
+      {
+        productId: "prd-undangan",
+        quantity: 1,
+        printingSpec: { paperSize: "A5" },
+        uploadId: "upload-1",
+        printAnalysis: { ...analysis, pageCount: 301, blackWhitePages: 300, mediumColorPages: 1 },
+      },
+    ],
+  });
+  assert.equal(tooManyPages.success, false);
+});
+
+test("checkout membatasi unggahan hingga 15 file", () => {
+  const items = Array.from({ length: 16 }, (_, index) => ({
+    productId: "prd-undangan",
+    quantity: 1,
+    printingSpec: { paperSize: "A5" },
+    uploadId: `upload-${index}`,
+  }));
+  const result = checkoutSchema.safeParse({
+    ...baseCheckout,
+    agreeEstimate: true,
+    items,
+  });
+
+  assert.equal(result.success, false);
+});
+
 test("checkout menolak keranjang kosong", () => {
   const result = checkoutSchema.safeParse({ ...baseCheckout, items: [] });
   assert.equal(result.success, false);
@@ -75,4 +144,25 @@ test("productSchema menolak stok negatif", () => {
     stock: -1,
   });
   assert.equal(result.success, false);
+});
+
+test("productSchema menerima varian lama tanpa tarif cetak", () => {
+  const result = productSchema.safeParse({
+    name: "Produk Uji",
+    slug: "produk-uji",
+    description: "Deskripsi produk uji minimal sepuluh karakter.",
+    kind: "snack",
+    categoryId: "cat-camilan",
+    price: 10000,
+    stock: 0,
+    variants: [
+      {
+        name: "Reguler",
+        printingPrices: null,
+        stock: 5,
+      },
+    ],
+  });
+
+  assert.equal(result.success, true);
 });

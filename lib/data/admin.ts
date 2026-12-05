@@ -84,8 +84,9 @@ export async function createProduct(
     for (const [index, variant] of input.variants.entries()) {
       await tx.query(
         `insert into product_variants
-          (id, product_id, name, variant_type, price_delta, stock, sku, is_active, sort_order)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+          (id, product_id, name, variant_type, price_delta, stock, sku, is_active,
+           sort_order, printing_prices)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
         [
           randomUUID(),
           id,
@@ -96,6 +97,7 @@ export async function createProduct(
           variant.sku?.trim() || null,
           variant.isActive,
           index,
+          JSON.stringify(variant.printingPrices ?? {}),
         ]
       );
     }
@@ -201,8 +203,9 @@ export async function updateProduct(
         await tx.query(
           `update product_variants set
              name = $1, variant_type = $2, price_delta = $3, stock = $4,
-             sku = $5, is_active = $6, sort_order = $7, updated_at = now()
-           where id = $8 and product_id = $9`,
+               sku = $5, is_active = $6, sort_order = $7, printing_prices = $8,
+               updated_at = now()
+             where id = $9 and product_id = $10`,
           [
             variant.name,
             variant.variantType,
@@ -211,6 +214,7 @@ export async function updateProduct(
             variant.sku?.trim() || null,
             variant.isActive,
             index,
+            JSON.stringify(variant.printingPrices ?? {}),
             variant.id,
             id,
           ]
@@ -218,8 +222,9 @@ export async function updateProduct(
       } else {
         await tx.query(
           `insert into product_variants
-            (id, product_id, name, variant_type, price_delta, stock, sku, is_active, sort_order)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+            (id, product_id, name, variant_type, price_delta, stock, sku, is_active,
+             sort_order, printing_prices)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
           [
             randomUUID(),
             id,
@@ -230,6 +235,7 @@ export async function updateProduct(
             variant.sku?.trim() || null,
             variant.isActive,
             index,
+            JSON.stringify(variant.printingPrices ?? {}),
           ]
         );
       }
