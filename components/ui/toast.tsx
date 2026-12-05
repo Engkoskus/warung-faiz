@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              "pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg animate-fade-up",
+              "pointer-events-auto flex w-full max-w-sm items-start gap-2.5 rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg",
               toast.kind === "success" &&
                 "border-emerald-200 bg-emerald-950 text-emerald-50",
               toast.kind === "error" && "border-red-200 bg-red-950 text-red-50",

@@ -28,6 +28,8 @@ interface SqlState {
 declare global {
   // eslint-disable-next-line no-var
   var __warungFaizDb: SqlState | undefined;
+  // eslint-disable-next-line no-var
+  var __warungFaizDbPromise: Promise<SqlState> | undefined;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -170,7 +172,17 @@ export async function getDbState(): Promise<SqlState> {
     return globalThis.__warungFaizDb;
   }
 
-  const state = await createSupabaseState();
+  if (!globalThis.__warungFaizDbPromise) {
+    const initialization = createSupabaseState();
+    globalThis.__warungFaizDbPromise = initialization;
+    initialization.catch(() => {
+      if (globalThis.__warungFaizDbPromise === initialization) {
+        delete globalThis.__warungFaizDbPromise;
+      }
+    });
+  }
+
+  const state = await globalThis.__warungFaizDbPromise;
   globalThis.__warungFaizDb = state;
   return state;
 }

@@ -13,15 +13,15 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
-import { getCategories, getProducts } from "@/lib/data/catalog";
+import { getCategories, getHomeProducts } from "@/lib/data/catalog";
 import { ProductCard } from "@/components/storefront/product-card";
 import {
   HeroAccentWord,
-  HeroAnimated,
-  MotionReveal,
-  MotionTapCard,
-  StepsAnimated,
-} from "@/components/motion/home-motion";
+  HeroSection,
+  ContentBlock,
+  FeatureTile,
+  StepsSection,
+} from "@/components/storefront/home-sections";
 import { formatIDR, normalizeWhatsapp } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -39,12 +39,11 @@ const STEPS = [
 ];
 
 export default async function HomePage() {
-  const [categories, featured, printing, snacks] = await Promise.all([
+  const [categories, homeProducts] = await Promise.all([
     getCategories(),
-    getProducts({ featured: true, limit: 8 }),
-    getProducts({ kind: "printing", limit: 4 }),
-    getProducts({ kind: "snack", limit: 4 }),
+    getHomeProducts(),
   ]);
+  const { featured, printing, snacks } = homeProducts;
 
   const highlights =
     featured.length >= 4
@@ -62,7 +61,7 @@ export default async function HomePage() {
 
   return (
     <div>
-      <HeroAnimated>
+      <HeroSection>
         <div className="container-page relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-20">
           <div>
             <span data-hero-item className="eyebrow">
@@ -125,10 +124,10 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
-      </HeroAnimated>
+      </HeroSection>
 
       <section className="container-page py-10 sm:py-14">
-        <MotionReveal className="flex flex-wrap items-end justify-between gap-3">
+        <ContentBlock className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <span className="eyebrow">Kategori</span>
             <h2 className="mt-1 text-2xl font-extrabold text-ink-950 sm:text-3xl">
@@ -138,10 +137,10 @@ export default async function HomePage() {
           <Link href="/katalog" className="btn btn-outline btn-sm">
             Semua produk <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-        </MotionReveal>
+        </ContentBlock>
 
         <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <MotionTapCard delay={0}>
+          <FeatureTile>
             <Link
               href="/katalog?jenis=printing"
               className="group flex h-full items-center gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 transition hover:border-brand-400"
@@ -156,8 +155,8 @@ export default async function HomePage() {
                 </p>
               </div>
             </Link>
-          </MotionTapCard>
-          <MotionTapCard delay={0.05}>
+          </FeatureTile>
+          <FeatureTile>
             <Link
               href="/katalog?jenis=snack"
               className="group flex h-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400"
@@ -172,8 +171,8 @@ export default async function HomePage() {
                 </p>
               </div>
             </Link>
-          </MotionTapCard>
-          <MotionTapCard delay={0.1}>
+          </FeatureTile>
+          <FeatureTile>
             <div className="flex h-full items-center gap-3 rounded-2xl border border-ink-100 bg-white p-4">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ink-100 text-ink-700">
                 <Truck className="h-5 w-5" />
@@ -183,8 +182,8 @@ export default async function HomePage() {
                 <p className="text-[0.68rem] text-ink-500">Pilih saat checkout</p>
               </div>
             </div>
-          </MotionTapCard>
-          <MotionTapCard delay={0.15}>
+          </FeatureTile>
+          <FeatureTile>
             <div className="flex h-full items-center gap-3 rounded-2xl border border-ink-100 bg-white p-4">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                 <ShieldCheck className="h-5 w-5" />
@@ -194,10 +193,10 @@ export default async function HomePage() {
                 <p className="text-[0.68rem] text-ink-500">Cukup browser & WhatsApp</p>
               </div>
             </div>
-          </MotionTapCard>
+          </FeatureTile>
         </div>
 
-        <MotionReveal delay={0.08} className="mt-4 flex flex-wrap gap-2">
+        <ContentBlock className="mt-4 flex flex-wrap gap-2">
           {categories.slice(0, 10).map((category) => (
             <Link
               key={category.id}
@@ -207,12 +206,12 @@ export default async function HomePage() {
               {category.name}
             </Link>
           ))}
-        </MotionReveal>
+        </ContentBlock>
       </section>
 
       {highlights.length > 0 && (
         <section className="container-page pb-10 sm:pb-14">
-          <MotionReveal className="flex flex-wrap items-end justify-between gap-3">
+          <ContentBlock className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="eyebrow">Pilihan</span>
               <h2 className="mt-1 text-2xl font-extrabold text-ink-950 sm:text-3xl">
@@ -222,7 +221,7 @@ export default async function HomePage() {
             <Link href="/katalog" className="text-xs font-extrabold text-brand-700 hover:underline">
               Lihat semua <ArrowRight className="inline h-3.5 w-3.5" />
             </Link>
-          </MotionReveal>
+          </ContentBlock>
           <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {highlights.map((product) => (
               <ProductCard key={product.id} product={product} />
@@ -231,7 +230,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <StepsAnimated>
+      <StepsSection>
         <div className="grid gap-3 sm:grid-cols-3">
           {STEPS.map(([title, sub, Icon], index) => {
             const StepIcon = Icon as typeof ClipboardList;
@@ -254,11 +253,11 @@ export default async function HomePage() {
             );
           })}
         </div>
-      </StepsAnimated>
+      </StepsSection>
 
       <section className="container-page py-10 sm:py-14">
         <div className="grid gap-6 lg:grid-cols-2">
-          <MotionReveal className="surface overflow-hidden">
+          <ContentBlock className="surface overflow-hidden">
             <div className="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
               <Printer className="h-4 w-4 text-brand-600" />
               <h2 className="text-sm font-extrabold text-ink-900">Layanan percetakan</h2>
@@ -282,9 +281,9 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-          </MotionReveal>
+          </ContentBlock>
 
-          <MotionReveal delay={0.08} className="surface overflow-hidden">
+          <ContentBlock className="surface overflow-hidden">
             <div className="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
               <Coffee className="h-4 w-4 text-amber-600" />
               <h2 className="text-sm font-extrabold text-ink-900">Camilan pilihan</h2>
@@ -308,12 +307,12 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-          </MotionReveal>
+          </ContentBlock>
         </div>
       </section>
 
       <section className="container-page pb-12">
-        <MotionReveal className="relative overflow-hidden rounded-[2rem] bg-ink-950 px-5 py-10 text-center text-white sm:px-10 sm:py-12">
+        <ContentBlock className="relative overflow-hidden rounded-[2rem] bg-ink-950 px-5 py-10 text-center text-white sm:px-10 sm:py-12">
           <div className="noise-bg absolute inset-0 opacity-20" aria-hidden="true" />
           <div className="relative mx-auto max-w-2xl">
             <MapPin className="mx-auto h-7 w-7 text-brand-400" />
@@ -333,7 +332,7 @@ export default async function HomePage() {
               </a>
             </div>
           </div>
-        </MotionReveal>
+        </ContentBlock>
       </section>
     </div>
   );

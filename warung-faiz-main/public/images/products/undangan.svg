@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Ilustrasi produk WARUNG FAIZ">
+<defs>
+  <linearGradient id="bg-undangan" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff1f2"/><stop offset="1" stop-color="#fecdd3"/>
+  </linearGradient>
+  <linearGradient id="gloss-undangan" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#ffffff" stop-opacity=".15"/>
+  </linearGradient>
+  <filter id="shadow-undangan" x="-30%" y="-30%" width="160%" height="180%">
+    <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#4c0519" flood-opacity=".18"/>
+  </filter>
+</defs>
+<rect width="640" height="480" rx="32" fill="url(#bg-undangan)"/>
+<circle cx="548" cy="76" r="118" fill="#e11d48" opacity=".12"/>
+<circle cx="76" cy="410" r="92" fill="#e11d48" opacity=".1"/>
+<path d="M36 120c80-54 120-8 174-48" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="2 10" opacity=".5"/>
+
+<ellipse cx="320" cy="406" rx="168" ry="24" fill="#4c0519" opacity=".10"/>
+<g filter="url(#shadow-undangan)"><g transform="rotate(-5 320 260)">
+     <rect x="158" y="144" width="324" height="236" rx="18" fill="#fffaf5" stroke="#fecdd3" stroke-width="3"/>
+     <rect x="182" y="170" width="276" height="184" rx="10" fill="none" stroke="#f97316" stroke-width="2"/>
+     <path d="M268 224c22-38 82-38 104 0" fill="none" stroke="#fb7185" stroke-width="5" stroke-linecap="round"/>
+     <path d="M320 200v86M290 236h60" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>
+     <circle cx="320" cy="236" r="12" fill="#fecdd3"/>
+     <rect x="256" y="302" width="128" height="8" rx="4" fill="#cfdae5"/>
+     <rect x="280" y="320" width="80" height="7" rx="3.5" fill="#e7eef4"/>
+   </g>
+   <g transform="translate(410 116)">
+     <path d="M0 0c34 18 44 54 18 82" fill="none" stroke="#e11d48" stroke-width="4" stroke-linecap="round"/>
+     <ellipse cx="8" cy="20" rx="9" ry="18" fill="#fb7185" transform="rotate(-42 8 20)"/>
+     <ellipse cx="30" cy="38" rx="9" ry="17" fill="#fda4af" transform="rotate(22 30 38)"/>
+     <ellipse cx="0" cy="52" rx="8" ry="15" fill="#fb7185" transform="rotate(-58 0 52)"/>
+   </g>
+   <rect x="212" y="380" width="216" height="10" rx="5" fill="#0f2438" opacity=".14"/></g>
+<g fill="#e11d48" opacity=".55">
+  <circle cx="510" cy="378" r="5"/><circle cx="530" cy="396" r="3"/><circle cx="494" cy="404" r="3"/>
+  <circle cx="104" cy="126" r="4"/><circle cx="86" cy="146" r="2.5"/>
+</g>
+</svg>

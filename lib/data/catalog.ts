@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getSql } from "@/lib/db";
 import type {
   Category,
@@ -202,7 +203,56 @@ export async function getProducts(
   );
 }
 
-export async function getProductBySlug(
+export async function getHomeProducts(): Promise<{
+  featured: Product[];
+  printing: Product[];
+  snacks: Product[];
+}> {
+  const sql = await getSql();
+  const rows = await sql.query<Row & { section: string; position: number }>(
+    `with selected as (
+       (select p.id, 'featured'::text as section, row_number() over (order by p.created_at desc) as position
+        from products p
+        where p.is_active = true and p.is_featured = true
+        order by p.created_at desc
+        limit 8)
+       union all
+       (select p.id, 'printing'::text as section, row_number() over (order by p.is_featured desc, p.created_at desc) as position
+        from products p
+        where p.is_active = true and p.kind = 'printing'
+        order by p.is_featured desc, p.created_at desc
+        limit 4)
+       union all
+       (select p.id, 'snacks'::text as section, row_number() over (order by p.is_featured desc, p.created_at desc) as position
+        from products p
+        where p.is_active = true and p.kind = 'snack'
+        order by p.is_featured desc, p.created_at desc
+        limit 4)
+     )
+     select selected.section, selected.position, p.*, c.name as category_name, c.slug as category_slug
+     from selected
+     join products p on p.id = selected.id
+     join categories c on c.id = p.category_id
+     order by selected.section, selected.position`
+  );
+  const variants = await variantsForProducts(
+    [...new Set(rows.map((row) => String(row.id)))],
+    false
+  );
+  const products = rows.map((row) =>
+    productFromRow(row, variants.get(String(row.id)) ?? [])
+  );
+  const bySection = (section: string) =>
+    products.filter((_, index) => rows[index].section === section);
+
+  return {
+    featured: bySection("featured"),
+    printing: bySection("printing"),
+    snacks: bySection("snacks"),
+  };
+}
+
+export const getProductBySlug = cache(async function getProductBySlug(
   slug: string,
   includeInactive = false
 ): Promise<Product | null> {
@@ -220,7 +270,7 @@ export async function getProductBySlug(
     includeInactive
   );
   return productFromRow(rows[0], variants.get(String(rows[0].id)) ?? []);
-}
+});
 
 export async function getProductById(
   id: string,
@@ -239,50 +289,52 @@ export async function getProductById(
   return productFromRow(rows[0], variants.get(id) ?? []);
 }
 
-export async function getStoreSettings(): Promise<StoreSettings> {
-  const sql = await getSql();
-  const rows = await sql.query<Row>(
-    "select * from store_settings where id = 'default' limit 1"
-  );
-  const row = rows[0];
-  if (!row) {
+export const getStoreSettings = cache(
+  async function getStoreSettings(): Promise<StoreSettings> {
+    const sql = await getSql();
+    const rows = await sql.query<Row>(
+      "select * from store_settings where id = 'default' limit 1"
+    );
+    const row = rows[0];
+    if (!row) {
+      return {
+        id: "default",
+        storeName: "WARUNG FAIZ",
+        slogan: "Pesan Mudah, Belanja Praktis.",
+        whatsapp: "6282129960218",
+        address:
+          "Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556",
+        mapsUrl: null,
+        operationalHours: "Senin - Minggu pukul 08.00 - 21.00 WIB",
+        bankName: null,
+        bankAccountNumber: null,
+        bankAccountName: null,
+        qrisImageUrl: null,
+        deliveryFee: 0,
+        minOrder: 0,
+        announcement: null,
+        updatedAt: new Date().toISOString(),
+      };
+    }
     return {
-      id: "default",
-      storeName: "WARUNG FAIZ",
-      slogan: "Pesan Mudah, Belanja Praktis.",
-      whatsapp: "6282129960218",
-      address:
-        "Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556",
-      mapsUrl: null,
-      operationalHours: "Senin - Minggu pukul 08.00 - 21.00 WIB",
-      bankName: null,
-      bankAccountNumber: null,
-      bankAccountName: null,
-      qrisImageUrl: null,
-      deliveryFee: 0,
-      minOrder: 0,
-      announcement: null,
-      updatedAt: new Date().toISOString(),
+      id: String(row.id),
+      storeName: String(row.storeName ?? "WARUNG FAIZ"),
+      slogan: String(row.slogan ?? "Pesan Mudah, Belanja Praktis."),
+      whatsapp: String(row.whatsapp ?? "6282129960218"),
+      address: (row.address as string | null) ?? null,
+      mapsUrl: (row.mapsUrl as string | null) ?? null,
+      operationalHours: (row.operationalHours as string | null) ?? null,
+      bankName: (row.bankName as string | null) ?? null,
+      bankAccountNumber: (row.bankAccountNumber as string | null) ?? null,
+      bankAccountName: (row.bankAccountName as string | null) ?? null,
+      qrisImageUrl: (row.qrisImageUrl as string | null) ?? null,
+      deliveryFee: Number(row.deliveryFee ?? 0),
+      minOrder: Number(row.minOrder ?? 0),
+      announcement: (row.announcement as string | null) ?? null,
+      updatedAt: String(row.updatedAt ?? ""),
     };
   }
-  return {
-    id: String(row.id),
-    storeName: String(row.storeName ?? "WARUNG FAIZ"),
-    slogan: String(row.slogan ?? "Pesan Mudah, Belanja Praktis."),
-    whatsapp: String(row.whatsapp ?? "6282129960218"),
-    address: (row.address as string | null) ?? null,
-    mapsUrl: (row.mapsUrl as string | null) ?? null,
-    operationalHours: (row.operationalHours as string | null) ?? null,
-    bankName: (row.bankName as string | null) ?? null,
-    bankAccountNumber: (row.bankAccountNumber as string | null) ?? null,
-    bankAccountName: (row.bankAccountName as string | null) ?? null,
-    qrisImageUrl: (row.qrisImageUrl as string | null) ?? null,
-    deliveryFee: Number(row.deliveryFee ?? 0),
-    minOrder: Number(row.minOrder ?? 0),
-    announcement: (row.announcement as string | null) ?? null,
-    updatedAt: String(row.updatedAt ?? ""),
-  };
-}
+);
 
 export async function countProducts(): Promise<number> {
   const sql = await getSql();
