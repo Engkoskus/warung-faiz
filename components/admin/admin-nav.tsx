@@ -104,6 +104,7 @@ export function AdminNav({ user }: { user: { name: string; email: string; role: 
 export function AdminMobileNav({ user }: { user?: { name: string; email: string; role: string } }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const isReceiptPage = pathname.endsWith("/struk");
 
   const activeItem = NAV.find((item) =>
     item.exact ? pathname === item.href : pathname.startsWith(item.href)
@@ -113,7 +114,12 @@ export function AdminMobileNav({ user }: { user?: { name: string; email: string;
   return (
     <>
       {/* Top bar: logo + halaman aktif + tombol drawer */}
-      <div className="sticky top-0 z-40 border-b border-ink-100 bg-white shadow-sm lg:hidden">
+      <div
+        className={cn(
+          "sticky top-0 z-40 border-b border-ink-100 bg-white shadow-sm lg:hidden",
+          isReceiptPage && "print:hidden"
+        )}
+      >
         <div className="flex items-center gap-2 px-3 py-2.5">
           {/* Logo kecil */}
           <Link href="/admin" className="flex items-center gap-2 shrink-0">
@@ -167,7 +173,7 @@ export function AdminMobileNav({ user }: { user?: { name: string; email: string;
       {/* Drawer overlay */}
       {drawerOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden"
+          className={cn("fixed inset-0 z-50 lg:hidden", isReceiptPage && "print:hidden")}
           aria-modal="true"
           role="dialog"
           aria-label="Menu navigasi admin"
