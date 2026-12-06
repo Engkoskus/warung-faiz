@@ -26,6 +26,7 @@ import {
   pointsForSpend,
 } from "@/lib/loyalty/rules";
 import { resolveReorderLine } from "@/lib/orders/reorder";
+import { executeOrderAssistantTool } from "@/lib/chat/tools";
 
 test("normalizeWhatsapp menormalkan format Indonesia", () => {
   assert.equal(normalizeWhatsapp("0821 2996 0218"), "6282129960218");
@@ -117,6 +118,79 @@ test("asisten pesanan membuat aksi tambah keranjang untuk camilan", () => {
   const reply = createFallbackReply("tambah 2 keripik pedas", [product], settings);
   assert.equal(reply.actions[0]?.quantity, 2);
   assert.equal(reply.actions[0]?.productId, "p1");
+});
+
+test("function calling pencarian memakai katalog aktif", () => {
+  const product = {
+    id: "p1",
+    slug: "keripik-pedas",
+    name: "Keripik Pedas",
+    description: "Camilan pedas",
+    kind: "snack",
+    categoryName: "Camilan",
+    price: 12000,
+    unit: "bungkus",
+    stock: 20,
+    minOrder: 1,
+    isActive: true,
+    variants: [],
+  } as unknown as Product;
+  const result = executeOrderAssistantTool(
+    "search_products",
+    JSON.stringify({ query: "keripik pedas", kind: "snack" }),
+    "ada keripik?",
+    [product],
+    {} as StoreSettings
+  );
+
+  assert.equal(result.products[0]?.id, "p1");
+  assert.match(result.content, /Keripik Pedas/);
+});
+
+test("function calling menolak tambah tanpa intent jelas dan produk cetak", () => {
+  const snack = {
+    id: "snack-1",
+    slug: "keripik",
+    name: "Keripik",
+    description: "",
+    kind: "snack",
+    price: 1000,
+    unit: "bungkus",
+    stock: 20,
+    minOrder: 1,
+    isActive: true,
+    variants: [],
+  } as unknown as Product;
+  const printing = {
+    ...snack,
+    id: "print-1",
+    slug: "cetak",
+    name: "Cetak dokumen",
+    kind: "printing",
+  } as Product;
+  const settings = {} as StoreSettings;
+  const args = (productId: string) =>
+    JSON.stringify({ productId, quantity: 1 });
+
+  const noIntent = executeOrderAssistantTool(
+    "add_to_cart",
+    args("snack-1"),
+    "produk ini menarik",
+    [snack],
+    settings
+  );
+  assert.equal(noIntent.action, undefined);
+  assert.match(noIntent.content, /belum jelas/i);
+
+  const printingResult = executeOrderAssistantTool(
+    "add_to_cart",
+    args("print-1"),
+    "saya mau pesan cetak dokumen",
+    [printing],
+    settings
+  );
+  assert.equal(printingResult.action, undefined);
+  assert.equal(printingResult.products[0]?.id, "print-1");
 });
 
 test("pesan WhatsApp pesanan memuat nomor, pelanggan, dan total", () => {
