@@ -12,6 +12,7 @@ import {
 import { checkoutSchema } from "@/lib/validation";
 import { AppError } from "@/lib/errors";
 import { notifyAdminsOfNewOrder } from "@/lib/notifications/admin-push";
+import { notifyWhatsAppNewOrder } from "@/lib/notifications/whatsapp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,12 +65,19 @@ export async function POST(request: NextRequest) {
       orderNumber: created.orderNumber,
       adminOrderUrl,
     });
+    await notifyWhatsAppNewOrder({
+      order: created.order,
+      store,
+      adminOrderUrl,
+    });
 
     return NextResponse.json(
       {
         orderNumber: created.orderNumber,
         status: created.order.status,
         total: created.order.total,
+        pointsRedeemed: created.order.pointsRedeemed,
+        pointsToEarn: created.order.pointsToEarn,
         orderPath,
         whatsappUrl,
       },

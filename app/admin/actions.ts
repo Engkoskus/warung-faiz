@@ -29,6 +29,8 @@ import {
 import { AppError } from "@/lib/errors";
 import { rateLimit } from "@/lib/server/http";
 import { cleanupStorage } from "@/lib/storage-maintenance";
+import { notifyWhatsAppStatus } from "@/lib/notifications/whatsapp";
+import { getStoreSettings } from "@/lib/data/catalog";
 import {
   categorySchema,
   loginSchema,
@@ -221,12 +223,14 @@ export async function updateOrderStatusAction(formData: FormData): Promise<void>
   const orderId = str(formData, "orderId");
   const back = `/admin/pesanan/${orderId}`;
   try {
-    await updateOrderStatus(
+    const updated = await updateOrderStatus(
       orderId,
       str(formData, "status"),
       current.user.email,
       str(formData, "note") || undefined
     );
+    const store = await getStoreSettings();
+    await notifyWhatsAppStatus(updated, store.storeName);
   } catch (error) {
     errorRedirect(back, error);
   }

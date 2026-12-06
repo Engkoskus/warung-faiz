@@ -384,7 +384,7 @@ export async function listCustomers(search?: string): Promise<Customer[]> {
   const rows = await sql.query<Row>(
     `select
        c.id, c.name, c.whatsapp, c.address, c.notes,
-       c.total_orders, c.total_spent,
+       c.total_orders, c.total_spent, c.loyalty_points,
        c.created_at, c.updated_at,
        (select max(o.created_at) from orders o where o.customer_id = c.id) as last_order_at
      from customers c ${where}
@@ -399,6 +399,7 @@ export async function listCustomers(search?: string): Promise<Customer[]> {
     notes: (row.notes as string | null) ?? null,
     totalOrders: toInt(row.totalOrders),
     totalSpent: toInt(row.totalSpent),
+    loyaltyPoints: toInt(row.loyaltyPoints),
     createdAt: String(row.createdAt),
     updatedAt: String(row.updatedAt),
     lastOrderAt: (row.lastOrderAt as string | null) ?? null,
@@ -430,6 +431,7 @@ export async function getCustomerDetail(id: string): Promise<{
       notes: (row.notes as string | null) ?? null,
       totalOrders: toInt(row.totalOrders),
       totalSpent: toInt(row.totalSpent),
+      loyaltyPoints: toInt(row.loyaltyPoints),
       createdAt: String(row.createdAt),
       updatedAt: String(row.updatedAt),
       lastOrderAt: null,

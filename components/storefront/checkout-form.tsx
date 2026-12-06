@@ -10,11 +10,17 @@ import {
   Loader2,
   MessageCircle,
   PackageCheck,
+  Coins,
   Wallet,
 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { saveLastOrder } from "@/lib/orders/last-order";
 import { formatIDR } from "@/lib/utils";
+import {
+  discountForPoints,
+  maxRedeemablePoints,
+  pointsForSpend,
+} from "@/lib/loyalty/rules";
 
 interface CheckoutResult {
   orderNumber: string;
@@ -22,6 +28,8 @@ interface CheckoutResult {
   total: number;
   orderPath: string;
   whatsappUrl: string;
+  pointsRedeemed: number;
+  pointsToEarn: number;
 }
 
 const fieldError = (details: Record<string, string[]> | undefined, key: string) =>
@@ -37,6 +45,11 @@ export function CheckoutForm({
   const { items, ready, subtotal, clearCart } = useCart();
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [previousOrderNumber, setPreviousOrderNumber] = useState("");
+  const [pointsBalance, setPointsBalance] = useState<number | null>(null);
+  const [loyaltyLoading, setLoyaltyLoading] = useState(false);
+  const [loyaltyError, setLoyaltyError] = useState<string | null>(null);
+  const [usePoints, setUsePoints] = useState(false);
   const [shippingMethod, setShippingMethod] = useState<"pickup" | "delivery">(
     "pickup"
   );
@@ -53,7 +66,12 @@ export function CheckoutForm({
 
   const hasPrinting = items.some((item) => item.kind === "printing");
   const shippingCost = shippingMethod === "delivery" ? deliveryFee : 0;
-  const total = subtotal + shippingCost;
+  const pointsToRedeem = usePoints
+    ? maxRedeemablePoints(pointsBalance ?? 0, subtotal)
+    : 0;
+  const pointsDiscount = discountForPoints(pointsToRedeem);
+  const pointsToEarn = pointsForSpend(subtotal - pointsDiscount);
+  const total = subtotal - pointsDiscount + shippingCost;
 
   if (!ready) {
     return <div className="surface p-8 text-center text-sm text-ink-500">Memuat…</div>;
@@ -84,6 +102,18 @@ export function CheckoutForm({
             Membuka WhatsApp belum berarti pesanan dikonfirmasi atau dibayar.
             Admin akan memeriksa ketersediaan, ongkir, dan detail pembayaran.
           </p>
+          {result.pointsRedeemed > 0 && (
+            <p className="mt-2 text-xs font-bold text-emerald-700">
+              {result.pointsRedeemed} poin digunakan untuk diskon{" "}
+              {formatIDR(discountForPoints(result.pointsRedeemed))}.
+            </p>
+          )}
+          {result.pointsToEarn > 0 && (
+            <p className="mt-1 text-xs font-bold text-brand-700">
+              Anda akan mendapat {result.pointsToEarn} poin setelah pesanan
+              selesai.
+            </p>
+          )}
         </div>
 
         <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -141,6 +171,9 @@ export function CheckoutForm({
           paymentMethod,
           address: shippingMethod === "delivery" ? address : null,
           notes: notes.trim() || null,
+          pointsToRedeem,
+          loyaltyOrderNumber:
+            pointsToRedeem > 0 ? previousOrderNumber.trim() : undefined,
           agreeEstimate: hasPrinting ? agreeEstimate : undefined,
           items: items.map((item) => ({
             productId: item.productId,
@@ -161,6 +194,8 @@ export function CheckoutForm({
         orderPath?: string;
         whatsappUrl?: string;
         status?: string;
+        pointsRedeemed?: number;
+        pointsToEarn?: number;
       } | null;
 
       if (!res.ok || !data?.orderNumber || !data.orderPath || !data.whatsappUrl) {
@@ -181,12 +216,48 @@ export function CheckoutForm({
         total: data.total ?? total,
         orderPath: data.orderPath,
         whatsappUrl: data.whatsappUrl,
+        pointsRedeemed: data.pointsRedeemed ?? pointsToRedeem,
+        pointsToEarn: data.pointsToEarn ?? pointsToEarn,
       });
       clearCart();
     } catch {
       setError("Tidak dapat menghubungi server. Periksa koneksi Anda.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function checkLoyaltyBalance() {
+    setLoyaltyError(null);
+    setPointsBalance(null);
+    setUsePoints(false);
+    setLoyaltyLoading(true);
+    try {
+      const response = await fetch("/api/loyalty/balance", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          whatsapp,
+          previousOrderNumber: previousOrderNumber.trim(),
+        }),
+      });
+      const data = (await response.json()) as {
+        points?: number;
+        error?: string;
+      };
+      if (!response.ok || typeof data.points !== "number") {
+        throw new Error(data.error ?? "Saldo poin tidak dapat diperiksa.");
+      }
+      setPointsBalance(data.points);
+      if (data.points === 0) setLoyaltyError("Saldo poin Anda saat ini 0.");
+    } catch (error) {
+      setLoyaltyError(
+        error instanceof Error
+          ? error.message
+          : "Saldo poin tidak dapat diperiksa."
+      );
+    } finally {
+      setLoyaltyLoading(false);
     }
   }
 
@@ -219,7 +290,12 @@ export function CheckoutForm({
                 id="customer-wa"
                 className="input"
                 value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
+                onChange={(e) => {
+                  setWhatsapp(e.target.value);
+                  setPointsBalance(null);
+                  setUsePoints(false);
+                  setLoyaltyError(null);
+                }}
                 placeholder="08xxxxxxxxxx"
                 required
                 inputMode="tel"
@@ -228,6 +304,89 @@ export function CheckoutForm({
               {fieldError(details, "whatsapp") && <FieldError text={fieldError(details, "whatsapp")} />}
             </div>
           </div>
+        </section>
+
+        <section className="surface p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-ink-500">
+            <Coins className="h-4 w-4 text-brand-600" /> Poin loyalti
+          </h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-500">
+            Dapatkan 10 poin per Rp1.000 belanja. Setiap 100 poin dapat
+            ditukar menjadi diskon Rp1.000. Poin belanja masuk setelah pesanan
+            selesai.
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+            <div>
+              <label className="label" htmlFor="loyalty-order-number">
+                Nomor pesanan sebelumnya
+              </label>
+              <input
+                id="loyalty-order-number"
+                className="input"
+                value={previousOrderNumber}
+                onChange={(event) => {
+                  setPreviousOrderNumber(event.target.value);
+                  setPointsBalance(null);
+                  setUsePoints(false);
+                  setLoyaltyError(null);
+                }}
+                placeholder="WF-YYMMDD-XXXX"
+                maxLength={40}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={checkLoyaltyBalance}
+              disabled={
+                loyaltyLoading ||
+                !whatsapp.trim() ||
+                !previousOrderNumber.trim()
+              }
+              className="btn btn-outline"
+            >
+              {loyaltyLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                "Cek saldo"
+              )}
+            </button>
+          </div>
+          {pointsBalance !== null && pointsBalance > 0 && (
+            <div className="mt-3 rounded-xl border border-brand-100 bg-brand-50 p-3">
+              <p className="text-sm font-extrabold text-ink-900">
+                Saldo Anda: {pointsBalance} poin
+              </p>
+              <label className="mt-2 flex cursor-pointer items-start gap-2 text-xs text-ink-700">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-4 w-4 accent-brand-600"
+                  checked={usePoints}
+                  disabled={maxRedeemablePoints(pointsBalance, subtotal) === 0}
+                  onChange={(event) => setUsePoints(event.target.checked)}
+                />
+                <span>
+                  Gunakan hingga {maxRedeemablePoints(pointsBalance, subtotal)}{" "}
+                  poin untuk diskon{" "}
+                  {formatIDR(
+                    discountForPoints(
+                      maxRedeemablePoints(pointsBalance, subtotal)
+                    )
+                  )}
+                  .
+                </span>
+              </label>
+              {maxRedeemablePoints(pointsBalance, subtotal) === 0 && (
+                <p className="mt-1 text-[0.68rem] text-ink-500">
+                  Minimal subtotal Rp1.000 dan 100 poin untuk penukaran.
+                </p>
+              )}
+            </div>
+          )}
+          {loyaltyError && (
+            <p className="mt-2 text-xs font-semibold text-ink-500">
+              {loyaltyError}
+            </p>
+          )}
         </section>
 
         <section className="surface p-4 sm:p-5">
@@ -382,6 +541,14 @@ export function CheckoutForm({
             <dt className="text-ink-500">Subtotal</dt>
             <dd className="font-bold text-ink-900">{formatIDR(subtotal)}</dd>
           </div>
+          {pointsDiscount > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-ink-500">Diskon poin ({pointsToRedeem} poin)</dt>
+              <dd className="font-bold text-emerald-700">
+                -{formatIDR(pointsDiscount)}
+              </dd>
+            </div>
+          )}
           <div className="flex justify-between">
             <dt className="text-ink-500">Ongkir</dt>
             <dd className="font-bold text-ink-900">{formatIDR(shippingCost)}</dd>

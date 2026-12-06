@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getOrderByNumberCustomer } from "@/lib/data/orders";
 import { getStoreSettings } from "@/lib/data/catalog";
+import { ReorderButton } from "@/components/storefront/reorder-button";
 import { buildOrderWhatsAppMessage, buildWhatsAppLink } from "@/lib/orders/helpers";
 import {
   ORDER_STATUS_DESCRIPTION,
@@ -92,6 +93,9 @@ export default async function OrderDetailPage({
         <span className={`chip ${statusTone(order.status)} !px-3 !py-1.5 !text-xs`}>
           {ORDER_STATUS_LABEL[order.status]}
         </span>
+      </div>
+      <div className="mt-4">
+        <ReorderButton orderNumber={order.orderNumber} token={token} />
       </div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
@@ -216,8 +220,20 @@ export default async function OrderDetailPage({
               </div>
               {order.discountTotal > 0 && (
                 <div className="flex justify-between">
-                  <dt className="text-ink-500">Diskon</dt>
+                  <dt className="text-ink-500">
+                    Diskon{order.pointsRedeemed > 0 ? ` (${order.pointsRedeemed} poin)` : ""}
+                  </dt>
                   <dd className="font-bold text-emerald-700">-{formatIDR(order.discountTotal)}</dd>
+                </div>
+              )}
+              {order.pointsToEarn > 0 && (
+                <div className="flex justify-between">
+                  <dt className="text-ink-500">
+                    {order.pointsEarned > 0 ? "Poin diperoleh" : "Poin setelah pesanan selesai"}
+                  </dt>
+                  <dd className="font-bold text-brand-700">
+                    {order.pointsEarned > 0 ? order.pointsEarned : order.pointsToEarn}
+                  </dd>
                 </div>
               )}
               <div className="flex justify-between">

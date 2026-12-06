@@ -221,6 +221,9 @@ export interface Order {
   notes: string | null;
   subtotal: number;
   discountTotal: number;
+  pointsRedeemed: number;
+  pointsToEarn: number;
+  pointsEarned: number;
   shippingCost: number;
   total: number;
   adminNote: string | null;
@@ -245,6 +248,7 @@ export interface Customer {
   notes: string | null;
   totalOrders: number;
   totalSpent: number;
+  loyaltyPoints: number;
   createdAt: string;
   updatedAt: string;
   lastOrderAt?: string | null;

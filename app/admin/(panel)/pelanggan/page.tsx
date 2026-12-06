@@ -42,6 +42,7 @@ export default async function AdminCustomersPage({
               <div className="shrink-0 text-right">
                 <p className="font-extrabold text-ink-900 text-sm">{formatIDR(customer.totalSpent)}</p>
                 <p className="text-[0.65rem] text-ink-400 mt-0.5">{formatNumber(customer.totalOrders)} pesanan</p>
+                <p className="mt-1 text-[0.65rem] font-bold text-brand-700">{formatNumber(customer.loyaltyPoints)} poin</p>
               </div>
             </div>
             <p className="mt-2 text-[0.65rem] text-ink-400">
@@ -60,6 +61,7 @@ export default async function AdminCustomersPage({
                 <th>Pelanggan</th>
                 <th>Total pesanan</th>
                 <th>Total belanja</th>
+                <th>Poin loyalti</th>
                 <th>Terakhir pesan</th>
               </tr>
             </thead>
@@ -73,12 +75,13 @@ export default async function AdminCustomersPage({
                   </td>
                   <td className="font-semibold">{formatNumber(customer.totalOrders)}</td>
                   <td className="font-semibold">{formatIDR(customer.totalSpent)}</td>
+                  <td className="font-semibold text-brand-700">{formatNumber(customer.loyaltyPoints)}</td>
                   <td className="text-ink-500">{customer.lastOrderAt ? formatDate(customer.lastOrderAt, true) : "Belum pernah"}</td>
                 </tr>
               ))}
               {customers.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="py-10 text-center text-xs text-ink-400">
+                  <td colSpan={5} className="py-10 text-center text-xs text-ink-400">
                     Belum ada pelanggan.
                   </td>
                 </tr>

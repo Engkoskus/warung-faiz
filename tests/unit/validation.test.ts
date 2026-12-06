@@ -15,6 +15,21 @@ test("checkout valid untuk pickup tanpa file", () => {
   assert.equal(result.success, true);
 });
 
+test("checkout mewajibkan nomor pesanan lama untuk menukar poin", () => {
+  const withoutProof = checkoutSchema.safeParse({
+    ...baseCheckout,
+    pointsToRedeem: 100,
+  });
+  assert.equal(withoutProof.success, false);
+
+  const verified = checkoutSchema.safeParse({
+    ...baseCheckout,
+    pointsToRedeem: 100,
+    loyaltyOrderNumber: "WF-261206-ABCD",
+  });
+  assert.equal(verified.success, true);
+});
+
 test("checkout menolak delivery tanpa alamat memadai", () => {
   const result = checkoutSchema.safeParse({
     ...baseCheckout,

@@ -5,6 +5,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { InstallPrompt, ServiceWorkerRegister } from "@/components/pwa";
+import { ChatOrder } from "@/components/storefront/chat-order";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -68,6 +69,7 @@ export default function RootLayout({
         <ToastProvider>
           <CartProvider>
             {children}
+            <ChatOrder />
             <InstallPrompt />
             <ServiceWorkerRegister />
           </CartProvider>

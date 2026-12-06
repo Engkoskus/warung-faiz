@@ -63,6 +63,8 @@ export const checkoutSchema = z
     paymentMethod: z.enum(["transfer", "qris", "cash"]),
     address: z.string().trim().max(400).nullable().optional(),
     notes: z.string().trim().max(500).nullable().optional(),
+    pointsToRedeem: z.number().int().min(0).max(10_000_000).default(0),
+    loyaltyOrderNumber: z.string().trim().min(4).max(40).optional(),
     items: z
       .array(checkoutItemSchema)
       .min(1, "Keranjang masih kosong.")
@@ -71,6 +73,13 @@ export const checkoutSchema = z
     website: z.string().max(0).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.pointsToRedeem > 0 && !data.loyaltyOrderNumber) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["loyaltyOrderNumber"],
+        message: "Verifikasi poin dengan nomor pesanan sebelumnya.",
+      });
+    }
     if (data.shippingMethod === "delivery" && (!data.address || data.address.length < 10)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -103,6 +112,11 @@ export const checkoutSchema = z
       });
     }
   });
+
+export const loyaltyBalanceSchema = z.object({
+  whatsapp: phoneSchema,
+  previousOrderNumber: z.string().trim().min(4).max(40),
+});
 
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
 

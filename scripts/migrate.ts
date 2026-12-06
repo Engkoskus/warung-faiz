@@ -30,6 +30,10 @@ async function main(): Promise<void> {
     (schema) => sql.execute(schema),
     "0007_admin_push_subscriptions.sql"
   );
+  await applyMigration(
+    (schema) => sql.execute(schema),
+    "0008_loyalty_points.sql"
+  );
 
   // RLS membutuhkan Supabase Auth (auth.uid()) dan role Supabase, jadi hanya
   // dijalankan eksplisit pada mode Supabase.

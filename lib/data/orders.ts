@@ -20,6 +20,12 @@ import {
   hasCompletePrintRates,
 } from "@/lib/printing/pricing";
 import { normalizeWhatsapp } from "@/lib/utils";
+import {
+  discountForPoints,
+  maxRedeemablePoints,
+  pointsForSpend,
+  LOYALTY_REDEEM_STEP,
+} from "@/lib/loyalty/rules";
 import type { CheckoutInput } from "@/lib/validation";
 
 type Row = Record<string, unknown>;
@@ -66,6 +72,9 @@ export function mapOrder(row: Row, includeToken = false): Order {
     notes: asNullableString(row.notes),
     subtotal: Number(row.subtotal),
     discountTotal: Number(row.discountTotal ?? 0),
+    pointsRedeemed: Number(row.pointsRedeemed ?? 0),
+    pointsToEarn: Number(row.pointsToEarn ?? 0),
+    pointsEarned: Number(row.pointsEarned ?? 0),
     shippingCost: Number(row.shippingCost ?? 0),
     total: Number(row.total),
     adminNote: asNullableString(row.adminNote),
@@ -431,9 +440,6 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         "MIN_ORDER"
       );
     }
-    const shippingCost = input.shippingMethod === "delivery" ? deliveryFee : 0;
-    const total = subtotal + shippingCost;
-
     const customerRows = await tx.query<Row>(
       "select * from customers where whatsapp = $1 for update",
       [normalizedPhone]
@@ -461,6 +467,50 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
       );
     }
 
+    const customerBalanceRows = await tx.query<{ loyaltyPoints: number }>(
+      "select loyalty_points from customers where id = $1 for update",
+      [customerId]
+    );
+    const customerBalance = Math.max(
+      0,
+      Number(customerBalanceRows[0]?.loyaltyPoints ?? 0)
+    );
+    const pointsToRedeem = input.pointsToRedeem ?? 0;
+    if (pointsToRedeem > 0) {
+      const verifiedOrder = await tx.query<{ id: string }>(
+        `select id from orders
+         where customer_id = $1 and upper(order_number) = upper($2)
+         limit 1`,
+        [customerId, input.loyaltyOrderNumber]
+      );
+      if (!verifiedOrder[0]) {
+        throw new AppError(
+          "Verifikasi poin gagal. Nomor pesanan sebelumnya tidak cocok dengan WhatsApp.",
+          403,
+          "LOYALTY_VERIFICATION_FAILED"
+        );
+      }
+    }
+    if (pointsToRedeem % LOYALTY_REDEEM_STEP !== 0) {
+      throw new AppError(
+        `Penukaran poin harus kelipatan ${LOYALTY_REDEEM_STEP}.`,
+        422,
+        "LOYALTY_REDEMPTION_INVALID"
+      );
+    }
+    if (pointsToRedeem > maxRedeemablePoints(customerBalance, subtotal)) {
+      throw new AppError(
+        "Saldo poin atau subtotal belanja tidak mencukupi untuk penukaran.",
+        409,
+        "LOYALTY_BALANCE_INSUFFICIENT"
+      );
+    }
+    const discountTotal = discountForPoints(pointsToRedeem);
+    const netSubtotal = subtotal - discountTotal;
+    const pointsToEarn = pointsForSpend(netSubtotal);
+    const shippingCost = input.shippingMethod === "delivery" ? deliveryFee : 0;
+    const total = netSubtotal + shippingCost;
+
     let orderNumber = generateOrderNumber();
     for (let attempt = 0; attempt < 12; attempt += 1) {
       const exists = await tx.query<{ id: string }>(
@@ -486,10 +536,11 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
       `insert into orders
         (id, order_number, public_token, customer_id, customer_name, customer_whatsapp,
          order_type, status, payment_status, payment_method, shipping_method, address, notes,
-         subtotal, discount_total, shipping_cost, total, design_status, price_status,
+         subtotal, discount_total, points_redeemed, points_to_earn, points_earned,
+         shipping_cost, total, design_status, price_status,
          source, created_at, updated_at)
        values ($1,$2,$3,$4,$5,$6,$7,'MENUNGGU_KONFIRMASI','unpaid',$8,$9,$10,$11,
-               $12,0,$13,$14,$15,$16,'web',$17,$17)`,
+               $12,$13,$14,$15,0,$16,$17,$18,$19,'web',$20,$20)`,
       [
         orderId,
         orderNumber,
@@ -503,6 +554,9 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         address,
         notes,
         subtotal,
+        discountTotal,
+        pointsToRedeem,
+        pointsToEarn,
         shippingCost,
         total,
         hasPrinting ? "pending" : "not_required",
@@ -510,6 +564,27 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         now,
       ]
     );
+
+    if (pointsToRedeem > 0) {
+      const updatedCustomer = await tx.query<{ id: string }>(
+        `update customers set loyalty_points = loyalty_points - $1, updated_at = now()
+         where id = $2 and loyalty_points >= $1 returning id`,
+        [pointsToRedeem, customerId]
+      );
+      if (!updatedCustomer[0]) {
+        throw new AppError(
+          "Saldo poin berubah. Periksa kembali saldo lalu coba lagi.",
+          409,
+          "LOYALTY_BALANCE_INSUFFICIENT"
+        );
+      }
+      await tx.query(
+        `insert into loyalty_transactions
+          (id, customer_id, order_id, transaction_type, points_delta, created_at)
+         values ($1,$2,$3,'redeemed',$4,$5)`,
+        [randomUUID(), customerId, orderId, -pointsToRedeem, now]
+      );
+    }
 
     for (const line of lines) {
       const itemId = randomUUID();
@@ -774,6 +849,71 @@ export async function updateOrderStatus(
         "update orders set stock_restored = true where id = $1",
         [orderId]
       );
+    }
+
+    if (nextStatus === "DIBATALKAN" && order.customerId) {
+      const redemption = await tx.query<{ id: string }>(
+        `select id from loyalty_transactions
+         where order_id = $1 and transaction_type = 'redeemed' limit 1`,
+        [orderId]
+      );
+      if (redemption[0] && order.pointsRedeemed > 0) {
+        await tx.query(
+          `update customers set loyalty_points = loyalty_points + $1, updated_at = now()
+           where id = $2`,
+          [order.pointsRedeemed, order.customerId]
+        );
+        await tx.query(
+          `insert into loyalty_transactions
+            (id, customer_id, order_id, transaction_type, points_delta)
+           values ($1,$2,$3,'redemption_refund',$4)`,
+          [randomUUID(), order.customerId, orderId, order.pointsRedeemed]
+        );
+      }
+
+      const earned = await tx.query<{ id: string }>(
+        `select id from loyalty_transactions
+         where order_id = $1 and transaction_type = 'earned' limit 1`,
+        [orderId]
+      );
+      if (earned[0] && order.pointsEarned > 0) {
+        await tx.query(
+          `update customers set loyalty_points = loyalty_points - $1, updated_at = now()
+           where id = $2`,
+          [order.pointsEarned, order.customerId]
+        );
+        await tx.query(
+          `insert into loyalty_transactions
+            (id, customer_id, order_id, transaction_type, points_delta)
+           values ($1,$2,$3,'earned_reversal',$4)`,
+          [randomUUID(), order.customerId, orderId, -order.pointsEarned]
+        );
+      }
+    }
+
+    if (nextStatus === "SELESAI" && order.customerId && order.pointsToEarn > 0) {
+      const earned = await tx.query<{ id: string }>(
+        `select id from loyalty_transactions
+         where order_id = $1 and transaction_type = 'earned' limit 1`,
+        [orderId]
+      );
+      if (!earned[0]) {
+        await tx.query(
+          `update customers set loyalty_points = loyalty_points + $1, updated_at = now()
+           where id = $2`,
+          [order.pointsToEarn, order.customerId]
+        );
+        await tx.query(
+          `insert into loyalty_transactions
+            (id, customer_id, order_id, transaction_type, points_delta)
+           values ($1,$2,$3,'earned',$4)`,
+          [randomUUID(), order.customerId, orderId, order.pointsToEarn]
+        );
+        await tx.query(
+          "update orders set points_earned = $1 where id = $2",
+          [order.pointsToEarn, orderId]
+        );
+      }
     }
 
     await tx.query(
