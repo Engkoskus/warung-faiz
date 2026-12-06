@@ -331,6 +331,9 @@ export async function saveSettingsAction(formData: FormData): Promise<void> {
     deliveryFee: num(formData, "deliveryFee"),
     minOrder: num(formData, "minOrder"),
     announcement: str(formData, "announcement") || undefined,
+    promoBannerMessages: str(formData, "promoBannerMessages") || undefined,
+    promoBannerLink: str(formData, "promoBannerLink") || undefined,
+    promoBannerActive: bool(formData, "promoBannerActive"),
   });
   if (!parsed.success) {
     errorRedirect(

@@ -113,6 +113,9 @@ export interface StoreSettings {
   deliveryFee: number;
   minOrder: number;
   announcement: string | null;
+  promoBannerMessages: string | null;
+  promoBannerLink: string | null;
+  promoBannerActive: boolean;
   updatedAt: string;
 }
 

@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkoutSchema, productSchema } from "@/lib/validation";
+import {
+  checkoutSchema,
+  productSchema,
+  settingsSchema,
+} from "@/lib/validation";
 
 const baseCheckout = {
   name: "Faiz",
@@ -8,6 +12,14 @@ const baseCheckout = {
   shippingMethod: "pickup" as const,
   paymentMethod: "cash" as const,
   items: [{ productId: "prd-keripik", quantity: 1 }],
+};
+
+const baseSettings = {
+  storeName: "WARUNG FAIZ",
+  slogan: "Pesan Mudah, Belanja Praktis.",
+  whatsapp: "082129960218",
+  deliveryFee: 0,
+  minOrder: 0,
 };
 
 test("checkout valid untuk pickup tanpa file", () => {
@@ -180,4 +192,37 @@ test("productSchema menerima varian lama tanpa tarif cetak", () => {
   });
 
   assert.equal(result.success, true);
+});
+
+test("settings promo mengharuskan pesan ketika banner diaktifkan", () => {
+  const emptyPromo = settingsSchema.safeParse({
+    ...baseSettings,
+    promoBannerActive: true,
+  });
+  assert.equal(emptyPromo.success, false);
+
+  const validPromo = settingsSchema.safeParse({
+    ...baseSettings,
+    promoBannerMessages: "Promo pertama\nPromo kedua",
+    promoBannerLink: "/katalog",
+    promoBannerActive: true,
+  });
+  assert.equal(validPromo.success, true);
+});
+
+test("settings promo membatasi jumlah slide dan menolak tautan berbahaya", () => {
+  const tooManySlides = settingsSchema.safeParse({
+    ...baseSettings,
+    promoBannerMessages: "1\n2\n3\n4\n5\n6",
+    promoBannerActive: false,
+  });
+  assert.equal(tooManySlides.success, false);
+
+  const unsafeLink = settingsSchema.safeParse({
+    ...baseSettings,
+    promoBannerMessages: "Promo",
+    promoBannerLink: "javascript:alert(1)",
+    promoBannerActive: true,
+  });
+  assert.equal(unsafeLink.success, false);
 });

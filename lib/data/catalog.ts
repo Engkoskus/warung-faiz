@@ -318,6 +318,9 @@ export const getStoreSettings = cache(
         deliveryFee: 0,
         minOrder: 0,
         announcement: null,
+        promoBannerMessages: null,
+        promoBannerLink: null,
+        promoBannerActive: false,
         updatedAt: new Date().toISOString(),
       };
     }
@@ -336,6 +339,10 @@ export const getStoreSettings = cache(
       deliveryFee: Number(row.deliveryFee ?? 0),
       minOrder: Number(row.minOrder ?? 0),
       announcement: (row.announcement as string | null) ?? null,
+      promoBannerMessages:
+        (row.promoBannerMessages as string | null) ?? null,
+      promoBannerLink: (row.promoBannerLink as string | null) ?? null,
+      promoBannerActive: Boolean(row.promoBannerActive),
       updatedAt: String(row.updatedAt ?? ""),
     };
   }

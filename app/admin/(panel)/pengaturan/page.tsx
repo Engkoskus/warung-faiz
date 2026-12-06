@@ -55,6 +55,58 @@ export default async function AdminSettingsPage({
         </section>
 
         <section className="admin-card p-4 sm:p-5">
+          <h2 className="text-sm font-extrabold text-ink-900">Banner promo ber-slide</h2>
+          <p className="mt-1 text-xs text-ink-500">
+            Tampil di beranda. Tulis satu promo per baris, maksimal 5 slide dan
+            140 karakter per slide.
+          </p>
+          <div className="mt-3 grid gap-3">
+            <div>
+              <label className="admin-label" htmlFor="promo-banner-messages">
+                Pesan promo
+              </label>
+              <textarea
+                id="promo-banner-messages"
+                name="promoBannerMessages"
+                className="admin-input min-h-28"
+                defaultValue={settings.promoBannerMessages ?? ""}
+                maxLength={800}
+                placeholder={"Diskon 10% untuk pesanan minggu ini!\nGratis ongkir untuk area tertentu."}
+              />
+            </div>
+            <div>
+              <label className="admin-label" htmlFor="promo-banner-link">
+                Tautan tujuan (opsional)
+              </label>
+              <input
+                id="promo-banner-link"
+                name="promoBannerLink"
+                className="admin-input"
+                defaultValue={settings.promoBannerLink ?? ""}
+                maxLength={500}
+                placeholder="/katalog atau https://..."
+              />
+            </div>
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-ink-100 bg-ink-50 p-3">
+              <input
+                type="checkbox"
+                name="promoBannerActive"
+                className="mt-0.5 h-4 w-4 accent-brand-600"
+                defaultChecked={settings.promoBannerActive}
+              />
+              <span>
+                <span className="block text-xs font-bold text-ink-800">
+                  Tampilkan banner promo
+                </span>
+                <span className="mt-0.5 block text-[0.68rem] text-ink-500">
+                  Banner akan otomatis bergeser setiap beberapa detik.
+                </span>
+              </span>
+            </label>
+          </div>
+        </section>
+
+        <section className="admin-card p-4 sm:p-5">
           <h2 className="text-sm font-extrabold text-ink-900">Lokasi & jam buka</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">

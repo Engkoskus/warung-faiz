@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeWhatsapp } from "@/lib/utils";
+import { isValidHttpUrl, normalizeWhatsapp } from "@/lib/utils";
 
 const phoneSchema = z
   .string()
@@ -228,4 +228,44 @@ export const settingsSchema = z.object({
   deliveryFee: z.coerce.number().int().min(0).max(1_000_000),
   minOrder: z.coerce.number().int().min(0).max(10_000_000),
   announcement: z.string().trim().max(300).optional(),
+  promoBannerMessages: z.string().trim().max(800).optional(),
+  promoBannerLink: z
+    .string()
+    .trim()
+    .max(500)
+    .optional()
+    .refine(
+      (value) =>
+        !value ||
+        (value.startsWith("/") && !value.startsWith("//")) ||
+        isValidHttpUrl(value),
+      "Tautan promo harus berupa path lokal atau URL http(s)."
+    ),
+  promoBannerActive: z.boolean().default(false),
+}).superRefine((data, ctx) => {
+  const messages = (data.promoBannerMessages ?? "")
+    .split(/\r?\n/)
+    .map((message) => message.trim())
+    .filter(Boolean);
+  if (messages.length > 5) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["promoBannerMessages"],
+      message: "Maksimal 5 slide promo.",
+    });
+  }
+  if (messages.some((message) => message.length > 140)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["promoBannerMessages"],
+      message: "Setiap pesan promo maksimal 140 karakter.",
+    });
+  }
+  if (data.promoBannerActive && messages.length === 0) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["promoBannerMessages"],
+      message: "Isi minimal satu pesan sebelum mengaktifkan banner promo.",
+    });
+  }
 });

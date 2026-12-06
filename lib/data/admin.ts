@@ -450,7 +450,8 @@ export async function updateStoreSettings(
        store_name = $1, slogan = $2, whatsapp = $3, address = $4, maps_url = $5,
        operational_hours = $6, bank_name = $7, bank_account_number = $8,
        bank_account_name = $9, qris_image_url = $10, delivery_fee = $11,
-       min_order = $12, announcement = $13, updated_at = now()
+       min_order = $12, announcement = $13, promo_banner_messages = $14,
+       promo_banner_link = $15, promo_banner_active = $16, updated_at = now()
      where id = 'default'`,
     [
       input.storeName,
@@ -466,6 +467,9 @@ export async function updateStoreSettings(
       input.deliveryFee,
       input.minOrder,
       map(input.announcement),
+      map(input.promoBannerMessages),
+      map(input.promoBannerLink),
+      input.promoBannerActive,
     ]
   );
   const { getStoreSettings } = await import("./catalog");

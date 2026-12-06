@@ -13,8 +13,13 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
-import { getCategories, getHomeProducts } from "@/lib/data/catalog";
+import {
+  getCategories,
+  getHomeProducts,
+  getStoreSettings,
+} from "@/lib/data/catalog";
 import { ProductCard } from "@/components/storefront/product-card";
+import { PromoBanner } from "@/components/storefront/promo-banner";
 import {
   HeroAccentWord,
   HeroSection,
@@ -39,9 +44,10 @@ const STEPS = [
 ];
 
 export default async function HomePage() {
-  const [categories, homeProducts] = await Promise.all([
+  const [categories, homeProducts, settings] = await Promise.all([
     getCategories(),
     getHomeProducts(),
+    getStoreSettings(),
   ]);
   const { featured, printing, snacks } = homeProducts;
 
@@ -125,6 +131,17 @@ export default async function HomePage() {
           </div>
         </div>
       </HeroSection>
+
+      {settings.promoBannerActive && (
+        <PromoBanner
+          messages={(settings.promoBannerMessages ?? "")
+            .split(/\r?\n/)
+            .map((message) => message.trim())
+            .filter(Boolean)
+            .slice(0, 5)}
+          link={settings.promoBannerLink}
+        />
+      )}
 
       <section className="container-page py-10 sm:py-14">
         <ContentBlock className="flex flex-wrap items-end justify-between gap-3">
