@@ -42,8 +42,12 @@ export default async function PrintRatesPage({
           {([
             ["blackWhiteSingle", "B/W satu sisi"],
             ["blackWhiteDuplex", "B/W bolak-balik"],
-            ["colorSingle", "Warna satu sisi"],
-            ["colorDuplex", "Warna bolak-balik"],
+            ["lightColorSingle", "Warna ringan satu sisi"],
+            ["lightColorDuplex", "Warna ringan bolak-balik"],
+            ["mediumColorSingle", "Warna sedang satu sisi"],
+            ["mediumColorDuplex", "Warna sedang bolak-balik"],
+            ["fullColorSingle", "Full warna satu sisi"],
+            ["fullColorDuplex", "Full warna bolak-balik"],
             ["finishingPrice", "Finishing per rangkap"],
             ["minimumCopies", "Minimal rangkap"],
           ] as const).map(([name, label]) => (
@@ -62,19 +66,23 @@ export default async function PrintRatesPage({
       <section className="admin-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="data-table">
-            <thead><tr><th>Segmen</th><th>Layanan / kertas</th><th>B/W satu / bolak-balik</th><th>Warna satu / bolak-balik</th><th>Finishing</th><th>Status</th></tr></thead>
+            <thead><tr><th>Segmen</th><th>Layanan / kertas</th><th>Tarif per halaman (satu / bolak-balik)</th><th>Finishing</th><th>Status</th></tr></thead>
             <tbody>
               {rates.map((rate) => (
                 <tr key={rate.id}>
                   <td>{rate.segment === "student" ? "Siswa" : "Mitra Guru"}</td>
                   <td>{rate.serviceName}<span className="block text-[0.65rem] text-ink-400">{rate.serviceCode} · {rate.paperType}</span></td>
-                  <td>{formatIDR(rate.blackWhiteSingle)} / {formatIDR(rate.blackWhiteDuplex)}</td>
-                  <td>{formatIDR(rate.colorSingle)} / {formatIDR(rate.colorDuplex)}</td>
+                  <td className="min-w-52">
+                    <span className="block">B/W: {formatIDR(rate.blackWhiteSingle)} / {formatIDR(rate.blackWhiteDuplex)}</span>
+                    <span className="block">Ringan: {formatIDR(rate.lightColorSingle)} / {formatIDR(rate.lightColorDuplex)}</span>
+                    <span className="block">Sedang: {formatIDR(rate.mediumColorSingle)} / {formatIDR(rate.mediumColorDuplex)}</span>
+                    <span className="block">Full: {formatIDR(rate.fullColorSingle)} / {formatIDR(rate.fullColorDuplex)}</span>
+                  </td>
                   <td>{formatIDR(rate.finishingPrice)}</td>
                   <td>{rate.isActive ? "Aktif" : "Nonaktif"}</td>
                 </tr>
               ))}
-              {rates.length === 0 && <tr><td colSpan={6} className="py-6 text-center text-xs text-ink-500">Belum ada tarif. Tambahkan tarif untuk mengaktifkan kalkulator.</td></tr>}
+              {rates.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-xs text-ink-500">Belum ada tarif. Tambahkan tarif untuk mengaktifkan kalkulator.</td></tr>}
             </tbody>
           </table>
         </div>

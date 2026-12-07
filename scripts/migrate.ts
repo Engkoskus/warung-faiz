@@ -42,6 +42,10 @@ async function main(): Promise<void> {
     (schema) => sql.execute(schema),
     "0010_teacher_student_printing.sql"
   );
+  await applyMigration(
+    (schema) => sql.execute(schema),
+    "0011_print_service_color_tiers.sql"
+  );
 
   // RLS membutuhkan Supabase Auth (auth.uid()) dan role Supabase, jadi hanya
   // dijalankan eksplisit pada mode Supabase.

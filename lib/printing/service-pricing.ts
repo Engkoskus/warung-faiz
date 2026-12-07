@@ -1,19 +1,26 @@
-import type { PrintServiceRate } from "@/lib/types";
+import { estimatePrintPrice } from "@/lib/printing/pricing";
+import type { PrintAnalysis, PrintServiceRate } from "@/lib/types";
 
 export function estimatePrintServicePrice(input: {
   rate: PrintServiceRate;
-  pageCount: number;
+  analysis: PrintAnalysis;
   copies: number;
-  colorMode: "black_white" | "color";
   sides: "single" | "duplex";
   finishing: boolean;
 }): { unitPrice: number; subtotal: number } {
-  const { rate, pageCount, copies, colorMode, sides, finishing } = input;
-  const pageRate =
-    colorMode === "color"
-      ? sides === "duplex" ? rate.colorDuplex : rate.colorSingle
-      : sides === "duplex" ? rate.blackWhiteDuplex : rate.blackWhiteSingle;
-  const unitPrice = pageRate * pageCount +
+  const { rate, analysis, copies, sides, finishing } = input;
+  const pageRates = {
+    blackWhite:
+      sides === "duplex" ? rate.blackWhiteDuplex : rate.blackWhiteSingle,
+    lightColor:
+      sides === "duplex" ? rate.lightColorDuplex : rate.lightColorSingle,
+    mediumColor:
+      sides === "duplex" ? rate.mediumColorDuplex : rate.mediumColorSingle,
+    fullColor:
+      sides === "duplex" ? rate.fullColorDuplex : rate.fullColorSingle,
+  };
+  const unitPrice =
+    estimatePrintPrice(analysis, pageRates) +
     (finishing ? rate.finishingPrice : 0);
   return { unitPrice, subtotal: unitPrice * copies };
 }

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { analyzePrintFile } from "@/lib/printing/analyze-file";
-import type { PrintServiceRate } from "@/lib/types";
+import { estimatePrintServicePrice } from "@/lib/printing/service-pricing";
+import type { PrintAnalysis, PrintColorTier, PrintServiceRate } from "@/lib/types";
 import { formatIDR } from "@/lib/utils";
 
 type Segment = "student" | "teacher";
@@ -26,7 +27,7 @@ export function PrintServiceOrderForm({
     paperType: string;
     pageCount: number;
     copies: number;
-    colorMode: "black_white" | "color";
+    colorMode: "black_white" | "color" | "mixed";
     sides: "single" | "duplex";
     finishing: boolean;
   };
@@ -45,7 +46,10 @@ export function PrintServiceOrderForm({
   const [whatsapp, setWhatsapp] = useState("");
   const [pages, setPages] = useState(prefill?.pageCount ?? 1);
   const [copies, setCopies] = useState(prefill?.copies ?? 1);
-  const [colorMode, setColorMode] = useState<"black_white" | "color">(prefill?.colorMode ?? "black_white");
+  const [manualTier, setManualTier] = useState<PrintColorTier>(
+    prefill?.colorMode === "black_white" ? "blackWhite" : "fullColor"
+  );
+  const [automaticAnalysis, setAutomaticAnalysis] = useState<PrintAnalysis | null>(null);
   const [sides, setSides] = useState<"single" | "duplex">(prefill?.sides ?? "single");
   const [finishing, setFinishing] = useState(prefill?.finishing ?? false);
   const [note, setNote] = useState("");
@@ -74,18 +78,25 @@ export function PrintServiceOrderForm({
   }, [rates.length, segment, prefill]);
 
   const selectedRate = rates.find((rate) => rate.id === rateId) ?? null;
-  const perPage = useMemo(() => {
-    if (!selectedRate) return 0;
-    if (colorMode === "color") {
-      return sides === "duplex" ? selectedRate.colorDuplex : selectedRate.colorSingle;
-    }
-    return sides === "duplex"
-      ? selectedRate.blackWhiteDuplex
-      : selectedRate.blackWhiteSingle;
-  }, [colorMode, selectedRate, sides]);
+  const printAnalysis = useMemo<PrintAnalysis>(() => {
+    if (automaticAnalysis) return automaticAnalysis;
+    return {
+      pageCount: pages,
+      blackWhitePages: manualTier === "blackWhite" ? pages : 0,
+      lightColorPages: manualTier === "lightColor" ? pages : 0,
+      mediumColorPages: manualTier === "mediumColor" ? pages : 0,
+      fullColorPages: manualTier === "fullColor" ? pages : 0,
+    };
+  }, [automaticAnalysis, manualTier, pages]);
   const estimate = selectedRate
-    ? (perPage * pages + (finishing ? selectedRate.finishingPrice : 0)) * copies
-    : 0;
+    ? estimatePrintServicePrice({
+        rate: selectedRate,
+        analysis: printAnalysis,
+        copies,
+        sides,
+        finishing,
+      })
+    : { unitPrice: 0, subtotal: 0 };
 
   async function upload(file: File | undefined) {
     if (!file) return;
@@ -93,10 +104,12 @@ export function PrintServiceOrderForm({
     setFileBusy(true);
     setUploadId(null);
     setFileName("");
+    setAutomaticAnalysis(null);
     try {
       const isWordDocument =
-        file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-      const analysis = isWordDocument ? null : await analyzePrintFile(file);
+        file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
+        file.name.toLowerCase().endsWith(".docx");
+      const fileAnalysis = isWordDocument ? null : await analyzePrintFile(file);
       const form = new FormData();
       form.set("file", file);
       const response = await fetch("/api/uploads", { method: "POST", body: form });
@@ -104,7 +117,10 @@ export function PrintServiceOrderForm({
       if (!response.ok || !data.id) throw new Error(data.error ?? "Unggah file gagal.");
       setUploadId(data.id);
       setFileName(file.name);
-      if (analysis) setPages(analysis.pageCount);
+      if (fileAnalysis) {
+        setAutomaticAnalysis(fileAnalysis);
+        setPages(fileAnalysis.pageCount);
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "File tidak dapat diproses.");
     } finally {
@@ -123,6 +139,7 @@ export function PrintServiceOrderForm({
       if (!response.ok) throw new Error(data.error ?? "File gagal dihapus.");
       setUploadId(null);
       setFileName("");
+      setAutomaticAnalysis(null);
       setPages(1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "File gagal dihapus.");
@@ -152,8 +169,8 @@ export function PrintServiceOrderForm({
           whatsapp: segment === "student" ? whatsapp : undefined,
           uploadId,
           pageCount: pages,
+          analysis: printAnalysis,
           copies,
-          colorMode,
           sides,
           finishing,
           note,
@@ -234,26 +251,31 @@ export function PrintServiceOrderForm({
               </select>
             </label>
             <label className="text-xs font-bold text-ink-700">
-              Dokumen (PDF atau gambar)
+              Dokumen (PDF, Word, atau gambar)
               <input className="admin-input mt-1" type="file" accept="application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" disabled={fileBusy} onChange={(e) => void upload(e.target.files?.[0])} />
-              <span className="mt-1 block font-normal text-ink-500">{fileBusy ? "Menganalisis dan mengunggah…" : fileName || "PDF/Word/gambar, maksimal 10 MB. Jumlah halaman Word diisi manual. File privat."}</span>
+              <span className="mt-1 block font-normal text-ink-500">{fileBusy ? "Menganalisis dan mengunggah…" : fileName || "PDF/Word/gambar, maksimal 10 MB. File privat."}</span>
               {uploadId && <button type="button" className="mt-1 text-[0.7rem] font-bold text-red-700 underline" onClick={() => void removeUpload()}>Hapus file sebelum checkout</button>}
             </label>
             <label className="text-xs font-bold text-ink-700">
               Jumlah halaman
-              <input className="admin-input mt-1" type="number" min={1} max={300} value={pages} onChange={(e) => setPages(Math.max(1, Number(e.target.value)))} required />
+              <input className="admin-input mt-1" type="number" min={1} max={300} value={pages} disabled={automaticAnalysis !== null} onChange={(e) => setPages(Math.max(1, Number(e.target.value)))} required />
+              {automaticAnalysis && <span className="mt-1 block font-normal text-ink-500">Jumlah halaman dibaca otomatis dari PDF/gambar.</span>}
             </label>
             <label className="text-xs font-bold text-ink-700">
               Jumlah rangkap
               <input className="admin-input mt-1" type="number" min={selectedRate?.minimumCopies ?? 1} max={999} value={copies} onChange={(e) => setCopies(Math.max(1, Number(e.target.value)))} required />
             </label>
-            <label className="text-xs font-bold text-ink-700">
-              Jenis cetakan
-              <select className="admin-input mt-1" value={colorMode} onChange={(e) => setColorMode(e.target.value as "black_white" | "color")}>
-                <option value="black_white">Hitam putih</option>
-                <option value="color">Warna</option>
-              </select>
-            </label>
+            {!automaticAnalysis && (
+              <label className="text-xs font-bold text-ink-700">
+                Kelas cetak (Word/tanpa file)
+                <select className="admin-input mt-1" value={manualTier} onChange={(e) => setManualTier(e.target.value as PrintColorTier)}>
+                  <option value="blackWhite">Hitam putih</option>
+                  <option value="lightColor">Warna ringan</option>
+                  <option value="mediumColor">Warna sedang</option>
+                  <option value="fullColor">Full warna</option>
+                </select>
+              </label>
+            )}
             <label className="text-xs font-bold text-ink-700">
               Sisi cetak
               <select className="admin-input mt-1" value={sides} onChange={(e) => setSides(e.target.value as "single" | "duplex")}>
@@ -275,10 +297,33 @@ export function PrintServiceOrderForm({
           <div className="rounded-xl border border-brand-200 bg-brand-50 p-4">
             <div className="flex justify-between gap-3 text-sm">
               <span className="text-ink-600">{pages} halaman × {copies} rangkap</span>
-              <strong className="text-lg text-brand-800">{formatIDR(estimate)}</strong>
+              <strong className="text-lg text-brand-800">{formatIDR(estimate.subtotal)}</strong>
             </div>
+            <ul className="mt-2 space-y-1 text-[0.7rem] text-ink-600">
+              {([
+                ["Hitam putih", printAnalysis.blackWhitePages, selectedRate?.blackWhiteSingle, selectedRate?.blackWhiteDuplex],
+                ["Warna ringan", printAnalysis.lightColorPages, selectedRate?.lightColorSingle, selectedRate?.lightColorDuplex],
+                ["Warna sedang", printAnalysis.mediumColorPages, selectedRate?.mediumColorSingle, selectedRate?.mediumColorDuplex],
+                ["Full warna", printAnalysis.fullColorPages, selectedRate?.fullColorSingle, selectedRate?.fullColorDuplex],
+              ] as const).map(([label, count, singleRate, duplexRate]) => {
+                if (!count) return null;
+                const pageRate = sides === "duplex" ? duplexRate : singleRate;
+                return (
+                  <li key={label} className="flex justify-between gap-3">
+                    <span>{label}: {count} hlm × {copies} rangkap × {formatIDR(pageRate ?? 0)}</span>
+                    <strong>{formatIDR(count * copies * (pageRate ?? 0))}</strong>
+                  </li>
+                );
+              })}
+              {finishing && selectedRate && selectedRate.finishingPrice > 0 && (
+                <li className="flex justify-between gap-3">
+                  <span>Finishing × {copies} rangkap</span>
+                  <strong>{formatIDR(selectedRate.finishingPrice * copies)}</strong>
+                </li>
+              )}
+            </ul>
             <p className="mt-1 text-[0.7rem] text-ink-600">
-              Estimasi berdasarkan tarif admin. Harga akhir menunggu pemeriksaan dan konfirmasi admin.
+              PDF/gambar dianalisis per halaman: B/W ≤0,5%; ringan ≤5%; sedang ≤30%; full warna &gt;30%. Word atau tanpa file memakai kelas pilihan dan jumlah halaman manual. Estimasi akhir menunggu pemeriksaan admin.
             </p>
           </div>
           <p aria-live="polite" className="text-sm text-red-700">{error}</p>

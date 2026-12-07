@@ -34,7 +34,11 @@ export default async function TeacherDashboardPage({
         paperType: String(previous.paperType),
         pageCount: Number(previous.pageCount),
         copies: Number(previous.copies),
-        colorMode: previous.colorMode === "color" ? "color" as const : "black_white" as const,
+        colorMode: previous.colorMode === "black_white"
+          ? "black_white" as const
+          : previous.colorMode === "mixed"
+            ? "mixed" as const
+            : "color" as const,
         sides: previous.sides === "duplex" ? "duplex" as const : "single" as const,
         finishing: Number(previous.finishing) > 0,
       }

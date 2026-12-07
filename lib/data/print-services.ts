@@ -23,8 +23,12 @@ function mapRate(row: Row): PrintServiceRate {
     paperType: String(row.paperType),
     blackWhiteSingle: Number(row.blackWhiteSingle),
     blackWhiteDuplex: Number(row.blackWhiteDuplex),
-    colorSingle: Number(row.colorSingle),
-    colorDuplex: Number(row.colorDuplex),
+    lightColorSingle: Number(row.lightColorSingle),
+    lightColorDuplex: Number(row.lightColorDuplex),
+    mediumColorSingle: Number(row.mediumColorSingle),
+    mediumColorDuplex: Number(row.mediumColorDuplex),
+    fullColorSingle: Number(row.fullColorSingle),
+    fullColorDuplex: Number(row.fullColorDuplex),
     finishingPrice: Number(row.finishingPrice),
     minimumCopies: Number(row.minimumCopies),
     validFrom: (row.validFrom as string | null) ?? null,
@@ -56,14 +60,23 @@ export async function savePrintServiceRate(input: RateInput): Promise<void> {
     `insert into print_service_rates
       (id, segment, service_code, service_name, paper_type,
        black_white_single, black_white_duplex, color_single, color_duplex,
+       light_color_single, light_color_duplex,
+       medium_color_single, medium_color_duplex,
+       full_color_single, full_color_duplex,
        finishing_price, minimum_copies, is_active, updated_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,now())
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,now())
      on conflict (segment, service_code, paper_type) do update set
        service_name = excluded.service_name,
        black_white_single = excluded.black_white_single,
        black_white_duplex = excluded.black_white_duplex,
        color_single = excluded.color_single,
        color_duplex = excluded.color_duplex,
+       light_color_single = excluded.light_color_single,
+       light_color_duplex = excluded.light_color_duplex,
+       medium_color_single = excluded.medium_color_single,
+       medium_color_duplex = excluded.medium_color_duplex,
+       full_color_single = excluded.full_color_single,
+       full_color_duplex = excluded.full_color_duplex,
        finishing_price = excluded.finishing_price,
        minimum_copies = excluded.minimum_copies,
        is_active = excluded.is_active,
@@ -76,8 +89,14 @@ export async function savePrintServiceRate(input: RateInput): Promise<void> {
       input.paperType,
       input.blackWhiteSingle,
       input.blackWhiteDuplex,
-      input.colorSingle,
-      input.colorDuplex,
+      input.fullColorSingle,
+      input.fullColorDuplex,
+      input.lightColorSingle,
+      input.lightColorDuplex,
+      input.mediumColorSingle,
+      input.mediumColorDuplex,
+      input.fullColorSingle,
+      input.fullColorDuplex,
       input.finishingPrice,
       input.minimumCopies,
       input.isActive,
@@ -173,9 +192,8 @@ export async function createPrintServiceOrder(
     const finishing = input.finishing ? Number(rate.finishingPrice) : 0;
     const estimate = estimatePrintServicePrice({
       rate: mappedRate,
-      pageCount: input.pageCount,
+      analysis: input.analysis,
       copies: input.copies,
-      colorMode: input.colorMode,
       sides: input.sides,
       finishing: input.finishing,
     });
@@ -301,7 +319,13 @@ export async function createPrintServiceOrder(
       paperType: input.paperType,
       pageCount: input.pageCount,
       copies: input.copies,
-      colorMode: input.colorMode,
+      colorMode:
+        input.analysis.blackWhitePages === input.pageCount
+          ? "black_white"
+          : input.analysis.blackWhitePages === 0
+            ? "color"
+            : "mixed",
+      analysis: input.analysis,
       sides: input.sides,
       finishing,
       ...(input.segment === "teacher" ? { subject: teacher?.subject ?? null } : {}),
@@ -335,7 +359,7 @@ export async function createPrintServiceOrder(
         itemId,
         orderId,
         input.paperType,
-        input.colorMode,
+        printingSpec.colorMode,
         input.sides,
         input.finishing ? "Finishing" : null,
         input.copies,

@@ -261,8 +261,14 @@ test("pesanan siswa dapat tanpa WhatsApp tetapi harus mengisi identitas minimum"
     studentClass: "8A",
     whatsapp: "",
     pageCount: 2,
+    analysis: {
+      pageCount: 2,
+      blackWhitePages: 1,
+      lightColorPages: 1,
+      mediumColorPages: 0,
+      fullColorPages: 0,
+    },
     copies: 1,
-    colorMode: "black_white",
     sides: "single",
   });
   assert.equal(valid.success, true);
@@ -274,11 +280,40 @@ test("pesanan siswa dapat tanpa WhatsApp tetapi harus mengisi identitas minimum"
     studentName: "Ayu",
     schoolName: "SMP Contoh",
     pageCount: 2,
+    analysis: {
+      pageCount: 2,
+      blackWhitePages: 1,
+      lightColorPages: 1,
+      mediumColorPages: 0,
+      fullColorPages: 0,
+    },
     copies: 1,
-    colorMode: "black_white",
     sides: "single",
   });
   assert.equal(missingClass.success, false);
+});
+
+test("pesanan cetak menolak jumlah halaman yang tidak cocok dengan analisis", () => {
+  const result = printServiceOrderSchema.safeParse({
+    segment: "student",
+    serviceCode: "cetak-tugas",
+    paperType: "A4",
+    studentName: "Ayu",
+    schoolName: "SMP Contoh",
+    schoolLevel: "SMP",
+    studentClass: "8A",
+    pageCount: 3,
+    analysis: {
+      pageCount: 2,
+      blackWhitePages: 1,
+      lightColorPages: 1,
+      mediumColorPages: 0,
+      fullColorPages: 0,
+    },
+    copies: 1,
+    sides: "single",
+  });
+  assert.equal(result.success, false);
 });
 
 test("promo persentase tidak boleh melebihi 100 persen", () => {

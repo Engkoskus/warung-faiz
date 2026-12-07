@@ -277,8 +277,12 @@ export interface PrintServiceRate {
   paperType: string;
   blackWhiteSingle: number;
   blackWhiteDuplex: number;
-  colorSingle: number;
-  colorDuplex: number;
+  lightColorSingle: number;
+  lightColorDuplex: number;
+  mediumColorSingle: number;
+  mediumColorDuplex: number;
+  fullColorSingle: number;
+  fullColorDuplex: number;
   finishingPrice: number;
   minimumCopies: number;
   validFrom: string | null;

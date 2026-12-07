@@ -169,8 +169,8 @@ export const printServiceOrderSchema = z.object({
   whatsapp: phoneSchema.optional().or(z.literal("")),
   uploadId: z.string().trim().max(80).nullable().optional(),
   pageCount: z.number().int().min(1).max(300),
+  analysis: printAnalysisSchema,
   copies: z.number().int().min(1).max(999),
-  colorMode: z.enum(["black_white", "color"]),
   sides: z.enum(["single", "duplex"]),
   finishing: z.boolean().default(false),
   note: z.string().trim().max(500).optional(),
@@ -196,6 +196,13 @@ export const printServiceOrderSchema = z.object({
       message: "Kelas wajib diisi.",
     });
   }
+  if (data.pageCount !== data.analysis.pageCount) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["analysis"],
+      message: "Jumlah halaman dan rincian analisis harus sama.",
+    });
+  }
 });
 
 export const printServiceRateSchema = z.object({
@@ -205,8 +212,12 @@ export const printServiceRateSchema = z.object({
   paperType: z.string().trim().min(1).max(40),
   blackWhiteSingle: z.coerce.number().int().min(0).max(100_000_000),
   blackWhiteDuplex: z.coerce.number().int().min(0).max(100_000_000),
-  colorSingle: z.coerce.number().int().min(0).max(100_000_000),
-  colorDuplex: z.coerce.number().int().min(0).max(100_000_000),
+  lightColorSingle: z.coerce.number().int().min(0).max(100_000_000),
+  lightColorDuplex: z.coerce.number().int().min(0).max(100_000_000),
+  mediumColorSingle: z.coerce.number().int().min(0).max(100_000_000),
+  mediumColorDuplex: z.coerce.number().int().min(0).max(100_000_000),
+  fullColorSingle: z.coerce.number().int().min(0).max(100_000_000),
+  fullColorDuplex: z.coerce.number().int().min(0).max(100_000_000),
   finishingPrice: z.coerce.number().int().min(0).max(100_000_000),
   minimumCopies: z.coerce.number().int().min(1).max(999),
   isActive: z.boolean(),

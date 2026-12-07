@@ -11,8 +11,12 @@ const rate: PrintServiceRate = {
   paperType: "A4",
   blackWhiteSingle: 500,
   blackWhiteDuplex: 800,
-  colorSingle: 1500,
-  colorDuplex: 2400,
+  lightColorSingle: 1000,
+  lightColorDuplex: 1500,
+  mediumColorSingle: 1800,
+  mediumColorDuplex: 2400,
+  fullColorSingle: 3000,
+  fullColorDuplex: 4000,
   finishingPrice: 2000,
   minimumCopies: 1,
   validFrom: null,
@@ -24,9 +28,14 @@ test("estimates single-sided black-and-white pages and copies", () => {
   assert.deepEqual(
     estimatePrintServicePrice({
       rate,
-      pageCount: 10,
+      analysis: {
+        pageCount: 10,
+        blackWhitePages: 10,
+        lightColorPages: 0,
+        mediumColorPages: 0,
+        fullColorPages: 0,
+      },
       copies: 3,
-      colorMode: "black_white",
       sides: "single",
       finishing: false,
     }),
@@ -38,12 +47,17 @@ test("includes configured duplex and finishing amounts", () => {
   assert.deepEqual(
     estimatePrintServicePrice({
       rate,
-      pageCount: 4,
+      analysis: {
+        pageCount: 4,
+        blackWhitePages: 1,
+        lightColorPages: 1,
+        mediumColorPages: 1,
+        fullColorPages: 1,
+      },
       copies: 2,
-      colorMode: "color",
       sides: "duplex",
       finishing: true,
     }),
-    { unitPrice: 11600, subtotal: 23200 }
+    { unitPrice: 10700, subtotal: 21400 }
   );
 });
