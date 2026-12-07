@@ -222,7 +222,7 @@ create table if not exists store_settings (
   id text primary key default 'default' check (id = 'default'),
   store_name text not null default 'WARUNG FAIZ',
   slogan text not null default 'Pesan Mudah, Belanja Praktis.',
-  whatsapp text not null default '6282129960218',
+  whatsapp text not null default '6285139501904',
   address text,
   maps_url text,
   operational_hours text,

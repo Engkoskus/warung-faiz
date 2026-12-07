@@ -306,7 +306,7 @@ export const getStoreSettings = cache(
         id: "default",
         storeName: "WARUNG FAIZ",
         slogan: "Pesan Mudah, Belanja Praktis.",
-        whatsapp: "6282129960218",
+        whatsapp: "6285139501904",
         address:
           "Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556",
         mapsUrl: null,
@@ -328,7 +328,7 @@ export const getStoreSettings = cache(
       id: String(row.id),
       storeName: String(row.storeName ?? "WARUNG FAIZ"),
       slogan: String(row.slogan ?? "Pesan Mudah, Belanja Praktis."),
-      whatsapp: String(row.whatsapp ?? "6282129960218"),
+      whatsapp: String(row.whatsapp ?? "6285139501904"),
       address: (row.address as string | null) ?? null,
       mapsUrl: (row.mapsUrl as string | null) ?? null,
       operationalHours: (row.operationalHours as string | null) ?? null,

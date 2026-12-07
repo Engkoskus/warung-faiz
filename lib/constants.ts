@@ -10,7 +10,7 @@ import type {
 export const SITE = {
   name: "WARUNG FAIZ",
   slogan: "Pesan Mudah, Belanja Praktis.",
-  defaultWhatsapp: "6282129960218",
+  defaultWhatsapp: "6285139501904",
   currency: "IDR",
 } as const;
 

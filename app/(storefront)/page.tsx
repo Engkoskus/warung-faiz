@@ -59,7 +59,7 @@ export default async function HomePage() {
   const printingCategories = categories.filter((c) => c.kind === "printing");
   const snackCategories = categories.filter((c) => c.kind === "snack");
   const whatsapp = normalizeWhatsapp(
-    process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6282129960218"
+    process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6285139501904"
   );
   const waLink = `https://wa.me/${whatsapp}?text=${encodeURIComponent(
     "Halo WARUNG FAIZ, saya ingin bertanya."

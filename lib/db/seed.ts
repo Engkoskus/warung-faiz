@@ -410,7 +410,7 @@ export async function seedIfEmpty(
         (id, whatsapp, delivery_fee, address, operational_hours)
        values ('default', $1, 0, $2, $3)`,
       [
-        normalizeWhatsapp(process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6282129960218"),
+        normalizeWhatsapp(process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6285139501904"),
         "Jl. jacob ponto No.28, RT.20/RW.6, Sangkanhurip, Kec. Cigandamekar, Kabupaten Kuningan, Jawa Barat 45556",
         "Senin - Minggu pukul 08.00 - 21.00 WIB",
       ]
@@ -480,7 +480,7 @@ async function seedCatalog(sql: SqlClient): Promise<void> {
   }
 
   const whatsapp = normalizeWhatsapp(
-    process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6282129960218"
+    process.env.NEXT_PUBLIC_STORE_WHATSAPP ?? "6285139501904"
   );
   await sql.query(
     `insert into store_settings
