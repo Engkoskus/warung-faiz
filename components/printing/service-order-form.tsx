@@ -13,6 +13,7 @@ type Result = {
   total: number;
   orderPath: string;
   whatsappUrl: string;
+  adminOrderUrl?: string;
 };
 
 export function PrintServiceOrderForm({
@@ -181,7 +182,8 @@ export function PrintServiceOrderForm({
         !response.ok ||
         !data.orderNumber ||
         !data.orderPath ||
-        !data.whatsappUrl
+        !data.whatsappUrl ||
+        (segment === "teacher" && !data.adminOrderUrl)
       ) {
         throw new Error(data.error ?? "Pesanan tidak berhasil dibuat.");
       }
@@ -214,6 +216,16 @@ export function PrintServiceOrderForm({
               : "Konfirmasi lewat WhatsApp"}
           </a>
           <Link className="btn btn-outline" href={result.orderPath}>Lihat pesanan</Link>
+          {segment === "teacher" && result.adminOrderUrl && (
+            <a
+              className="btn btn-outline w-full sm:w-auto"
+              href={result.adminOrderUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Tautan konfirmasi admin
+            </a>
+          )}
         </div>
       </section>
     );

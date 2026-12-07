@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
         total: created.total,
         orderPath,
         whatsappUrl: buildWhatsAppLink(store.whatsapp, message),
+        ...(parsed.data.segment === "teacher" ? { adminOrderUrl } : {}),
       },
       { status: 201, headers: { "Cache-Control": "no-store" } }
     );
