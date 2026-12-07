@@ -187,7 +187,7 @@ export function AdminPushSetup() {
     permission === "denied";
 
   return (
-    <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-white px-4 py-3 shadow-sm">
+    <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-100 bg-white px-4 py-3 shadow-sm print:hidden">
       <div className="flex min-w-0 items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
           {active ? <Bell className="h-4 w-4" /> : <BellOff className="h-4 w-4" />}
