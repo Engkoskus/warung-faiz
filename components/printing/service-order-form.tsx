@@ -177,7 +177,14 @@ export function PrintServiceOrderForm({
         }),
       });
       const data = (await response.json()) as Result & { error?: string };
-      if (!response.ok || !data.orderNumber) throw new Error(data.error ?? "Pesanan tidak berhasil dibuat.");
+      if (
+        !response.ok ||
+        !data.orderNumber ||
+        !data.orderPath ||
+        !data.whatsappUrl
+      ) {
+        throw new Error(data.error ?? "Pesanan tidak berhasil dibuat.");
+      }
       setResult(data);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Pesanan tidak berhasil dibuat.");
@@ -189,16 +196,22 @@ export function PrintServiceOrderForm({
   if (result) {
     return (
       <section className="surface mx-auto max-w-xl p-6 text-center">
-        <h2 className="text-xl font-extrabold text-ink-950">Pesanan tersimpan</h2>
+        <h2 className="text-xl font-extrabold text-ink-950">
+          {segment === "teacher" ? "Pesanan Mitra Guru tersimpan" : "Pesanan tersimpan"}
+        </h2>
         <p className="mt-2 text-sm text-ink-600">
           Nomor <strong>{result.orderNumber}</strong> · Estimasi {formatIDR(result.total)}
         </p>
         <p className="mt-2 text-xs text-ink-500">
-          WhatsApp yang terbuka tidak berarti pesanan telah dikonfirmasi. Tunggu konfirmasi admin.
+          {segment === "teacher"
+            ? "Klik tombol WhatsApp untuk mengirim konfirmasi pesanan kepada admin."
+            : "WhatsApp yang terbuka tidak berarti pesanan telah dikonfirmasi. Tunggu konfirmasi admin."}
         </p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <a className="btn btn-wa" href={result.whatsappUrl} target="_blank" rel="noopener noreferrer">
-            Konfirmasi lewat WhatsApp
+          <a className="btn btn-wa w-full sm:w-auto" href={result.whatsappUrl} target="_blank" rel="noopener noreferrer">
+            {segment === "teacher"
+              ? "Konfirmasi pesanan ke admin"
+              : "Konfirmasi lewat WhatsApp"}
           </a>
           <Link className="btn btn-outline" href={result.orderPath}>Lihat pesanan</Link>
         </div>
