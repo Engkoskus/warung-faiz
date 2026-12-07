@@ -49,6 +49,10 @@ function configured(): WhatsAppConfig | null {
   return null;
 }
 
+export function isWhatsAppConfigured(): boolean {
+  return configured() !== null;
+}
+
 async function sendText(
   config: WhatsAppConfig,
   to: string,
@@ -81,6 +85,7 @@ async function sendText(
             ],
           },
         }
+
       : {
           messaging_product: "whatsapp",
           recipient_type: "individual",
@@ -140,6 +145,18 @@ async function sendText(
   if (!response.ok) {
     throw new Error(`Wablas WhatsApp API (${response.status})`);
   }
+}
+
+export async function sendWhatsAppText(to: string, message: string): Promise<void> {
+  const config = configured();
+  if (!config) {
+    throw new Error("Provider WhatsApp belum dikonfigurasi untuk pengiriman pesan.");
+  }
+  const target = normalizeWhatsapp(to);
+  if (!/^628\d{7,12}$/.test(target)) {
+    throw new Error("Nomor WhatsApp tujuan tidak valid.");
+  }
+  await sendText(config, target, message);
 }
 
 export function buildNewOrderWhatsAppMessage(

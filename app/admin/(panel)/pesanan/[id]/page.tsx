@@ -193,7 +193,9 @@ export default async function AdminOrderDetailPage({
             <h2 className="text-sm font-extrabold text-ink-900">Pelanggan & catatan</h2>
             <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
               <div><p className="text-ink-400">Nama</p><p className="font-bold text-ink-800">{order.customerName}</p></div>
-              <div><p className="text-ink-400">WhatsApp</p><p className="font-bold text-ink-800">{order.customerWhatsapp}</p></div>
+              <div><p className="text-ink-400">WhatsApp</p><p className="font-bold text-ink-800">{order.customerWhatsapp || "Tidak diberikan"}</p></div>
+              <div><p className="text-ink-400">Kategori pelanggan</p><p className="font-bold text-ink-800">{order.customerSegment === "teacher" ? "Mitra Guru" : order.customerSegment === "student" ? "Siswa" : "Umum"}</p></div>
+              {order.schoolName && <div><p className="text-ink-400">Sekolah</p><p className="font-bold text-ink-800">{order.schoolName}{order.schoolLevel ? ` · ${order.schoolLevel}` : ""}{order.studentClass ? ` · Kelas ${order.studentClass}` : ""}</p></div>}
               <div><p className="text-ink-400">Pembayaran</p><p className="font-bold text-ink-800">{PAYMENT_METHOD_LABEL[order.paymentMethod]} · {PAYMENT_STATUS_LABEL[order.paymentStatus]}</p></div>
               <div><p className="text-ink-400">Pengiriman</p><p className="font-bold text-ink-800">{SHIPPING_METHOD_LABEL[order.shippingMethod]}</p></div>
               {order.address && <div className="sm:col-span-2"><p className="text-ink-400">Alamat</p><p className="font-semibold text-ink-800">{order.address}</p></div>}

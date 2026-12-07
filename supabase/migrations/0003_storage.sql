@@ -26,7 +26,7 @@ values (
   'order-files',
   false,
   10485760,  -- 10 MB
-  array['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+  array['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/webp']
 )
 on conflict (id) do update set
   public = excluded.public,

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { saveUploadedFile } from "@/lib/storage";
+import { deleteUnattachedUpload, saveUploadedFile } from "@/lib/storage";
 import {
   assertTrustedOrigin,
   clientIp,
@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
         { status: 429 }
       );
     }
+
     const contentLength = Number(request.headers.get("content-length") ?? 0);
     if (contentLength > 12 * 1024 * 1024) {
       throw new AppError("Ukuran file maksimal 10 MB.", 413);
@@ -40,6 +41,20 @@ export async function POST(request: NextRequest) {
       },
       { status: 201, headers: { "Cache-Control": "no-store" } }
     );
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    assertTrustedOrigin(request);
+    const limit = rateLimit(`upload-delete:${clientIp(request)}`, 20, 10 * 60 * 1000);
+    if (!limit.ok) throw new AppError("Terlalu banyak permintaan. Coba lagi nanti.", 429);
+    const fileId = request.nextUrl.searchParams.get("fileId")?.trim();
+    if (!fileId || fileId.length > 80) throw new AppError("ID file tidak valid.", 422);
+    await deleteUnattachedUpload(fileId);
+    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return jsonError(error);
   }

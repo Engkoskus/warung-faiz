@@ -35,8 +35,10 @@ export default async function AdminDashboardPage() {
     },
     {
       label: "Laba kotor bulan ini",
-      value: formatIDR(data.monthProfit),
-      sub: "Pendapatan produk − HPP",
+      value: data.monthProfit === null ? "Belum tersedia" : formatIDR(data.monthProfit),
+      sub: data.monthProfit === null
+        ? "Biaya produksi belum tercatat untuk semua pesanan."
+        : "Pendapatan produk − HPP tercatat",
       icon: TrendingUp,
       tone: "bg-emerald-50 text-emerald-700",
     },

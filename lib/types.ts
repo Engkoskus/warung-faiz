@@ -1,5 +1,6 @@
 export type ProductKind = "printing" | "snack";
 export type OrderType = ProductKind | "mixed";
+export type CustomerSegment = "general" | "teacher" | "student";
 export type ShippingMethod = "pickup" | "delivery";
 export type PaymentMethod = "transfer" | "qris" | "cash";
 export type PaymentStatus = "unpaid" | "partial" | "paid" | "refunded";
@@ -216,6 +217,11 @@ export interface Order {
   customerName: string;
   customerWhatsapp: string;
   orderType: OrderType;
+  customerSegment?: CustomerSegment;
+  teacherPartnerId?: string | null;
+  schoolName?: string | null;
+  schoolLevel?: string | null;
+  studentClass?: string | null;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
@@ -241,6 +247,43 @@ export interface Order {
   delivery?: Delivery | null;
   history?: StatusHistory[];
   paidAmount?: number;
+}
+
+export type TeacherPartnerStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "suspended";
+
+export interface TeacherPartner {
+  id: string;
+  fullName: string;
+  whatsapp: string;
+  schoolName: string;
+  schoolLevel: "SD" | "SMP" | "SMA" | "SMK";
+  schoolAddress: string;
+  subject: string | null;
+  email: string | null;
+  status: TeacherPartnerStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PrintServiceRate {
+  id: string;
+  segment: "teacher" | "student";
+  serviceCode: string;
+  serviceName: string;
+  paperType: string;
+  blackWhiteSingle: number;
+  blackWhiteDuplex: number;
+  colorSingle: number;
+  colorDuplex: number;
+  finishingPrice: number;
+  minimumCopies: number;
+  validFrom: string | null;
+  validUntil: string | null;
+  isActive: boolean;
 }
 
 export interface Customer {

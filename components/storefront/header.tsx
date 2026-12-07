@@ -7,6 +7,7 @@ import {
   Home,
   Menu,
   MessageCircle,
+  Printer,
   ShoppingBag,
   Store,
   X,
@@ -20,6 +21,8 @@ const NAV = [
   { href: "/katalog", label: "Katalog" },
   { href: "/katalog?jenis=printing", label: "Percetakan" },
   { href: "/katalog?jenis=snack", label: "Camilan" },
+  { href: "/mitra-guru", label: "Mitra Guru" },
+  { href: "/cetak-siswa", label: "Cetak Khusus Siswa" },
   { href: "/lacak", label: "Lacak Pesanan" },
   { href: "/kontak", label: "Kontak" },
 ];
@@ -87,6 +90,12 @@ export function Header({
                 {item.label}
               </Link>
             ))}
+            <Link href="/mitra-guru" className="rounded-lg px-3 py-2 text-[0.82rem] font-semibold text-brand-700 hover:bg-brand-50">
+              Mitra Guru
+            </Link>
+            <Link href="/cetak-siswa" className="rounded-lg px-3 py-2 text-[0.82rem] font-semibold text-brand-700 hover:bg-brand-50">
+              Cetak Siswa
+            </Link>
             <Link
               href="/lacak"
               className={cn(
@@ -182,6 +191,7 @@ export function MobileNav() {
     { href: "/katalog", label: "Katalog", icon: Store, exact: false },
     { href: "/keranjang", label: "Keranjang", icon: ShoppingBag, exact: false },
     { href: "/lacak", label: "Lacak", icon: MessageCircle, exact: false },
+    { href: "/cetak-siswa", label: "Cetak Siswa", icon: Printer, exact: false },
   ];
 
   return (

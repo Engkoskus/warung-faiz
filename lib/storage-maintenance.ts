@@ -3,7 +3,7 @@ import { getDbMode, getSql } from "@/lib/db";
 
 const IMAGE_BUCKET = "product-images";
 const UPLOAD_BUCKET = "order-files";
-const UUID_FILE = /^[a-f0-9-]{36}\.(?:jpe?g|png|webp|pdf)$/i;
+const UUID_FILE = /^[a-f0-9-]{36}\.(?:jpe?g|png|webp|pdf|docx)$/i;
 const PRODUCT_IMAGE_FILE = /^[a-f0-9-]{36}\.(?:jpe?g|png|webp)$/i;
 const HOUR_MS = 60 * 60 * 1000;
 

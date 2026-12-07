@@ -2,8 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   checkoutSchema,
+  printPromotionSchema,
+  printServiceOrderSchema,
   productSchema,
   settingsSchema,
+  teacherRegistrationSchema,
 } from "@/lib/validation";
 
 const baseCheckout = {
@@ -225,4 +228,66 @@ test("settings promo membatasi jumlah slide dan menolak tautan berbahaya", () =>
     promoBannerActive: true,
   });
   assert.equal(unsafeLink.success, false);
+});
+
+test("pendaftaran mitra guru menerima email opsional tetapi memerlukan sekolah", () => {
+  const valid = teacherRegistrationSchema.safeParse({
+    fullName: "Siti Guru",
+    whatsapp: "082129960218",
+    schoolName: "SD Contoh",
+    schoolLevel: "SD",
+    schoolAddress: "Jl. Contoh No. 1",
+    email: "",
+  });
+  assert.equal(valid.success, true);
+
+  const missingSchool = teacherRegistrationSchema.safeParse({
+    fullName: "Siti Guru",
+    whatsapp: "082129960218",
+    schoolLevel: "SD",
+    schoolAddress: "Jl. Contoh No. 1",
+  });
+  assert.equal(missingSchool.success, false);
+});
+
+test("pesanan siswa dapat tanpa WhatsApp tetapi harus mengisi identitas minimum", () => {
+  const valid = printServiceOrderSchema.safeParse({
+    segment: "student",
+    serviceCode: "cetak-tugas",
+    paperType: "A4",
+    studentName: "Ayu",
+    schoolName: "SMP Contoh",
+    schoolLevel: "SMP",
+    studentClass: "8A",
+    whatsapp: "",
+    pageCount: 2,
+    copies: 1,
+    colorMode: "black_white",
+    sides: "single",
+  });
+  assert.equal(valid.success, true);
+
+  const missingClass = printServiceOrderSchema.safeParse({
+    segment: "student",
+    serviceCode: "cetak-tugas",
+    paperType: "A4",
+    studentName: "Ayu",
+    schoolName: "SMP Contoh",
+    pageCount: 2,
+    copies: 1,
+    colorMode: "black_white",
+    sides: "single",
+  });
+  assert.equal(missingClass.success, false);
+});
+
+test("promo persentase tidak boleh melebihi 100 persen", () => {
+  const result = printPromotionSchema.safeParse({
+    name: "Promo guru",
+    discountType: "percent",
+    discountValue: 101,
+    minimumCopies: 1,
+    isActive: true,
+  });
+  assert.equal(result.success, false);
 });

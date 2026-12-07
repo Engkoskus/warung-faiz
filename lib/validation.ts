@@ -125,6 +125,119 @@ export const trackOrderSchema = z.object({
   whatsapp: phoneSchema,
 });
 
+export const trackOrderTokenSchema = z.object({
+  orderNumber: z.string().trim().min(4).max(40),
+  token: z.string().trim().min(32).max(200),
+});
+
+export const teacherRegistrationSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  whatsapp: phoneSchema,
+  schoolName: z.string().trim().min(2).max(120),
+  schoolLevel: z.enum(["SD", "SMP", "SMA", "SMK"]),
+  schoolAddress: z.string().trim().min(5).max(300),
+  subject: z.string().trim().max(100).optional(),
+  email: z.string().trim().email().max(120).optional().or(z.literal("")),
+});
+
+export const teacherOtpRequestSchema = z.object({
+  whatsapp: phoneSchema,
+});
+
+export const teacherOtpVerifySchema = z.object({
+  whatsapp: phoneSchema,
+  code: z.string().trim().regex(/^\d{6}$/),
+});
+
+export const teacherProfileSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  schoolName: z.string().trim().min(2).max(120),
+  schoolLevel: z.enum(["SD", "SMP", "SMA", "SMK"]),
+  schoolAddress: z.string().trim().min(5).max(300),
+  subject: z.string().trim().max(100).optional(),
+  email: z.string().trim().email().max(120).optional().or(z.literal("")),
+});
+
+export const printServiceOrderSchema = z.object({
+  segment: z.enum(["teacher", "student"]),
+  serviceCode: z.string().trim().min(1).max(60),
+  paperType: z.string().trim().min(1).max(40),
+  studentName: z.string().trim().min(2).max(100).optional(),
+  schoolName: z.string().trim().min(2).max(120).optional(),
+  schoolLevel: z.enum(["SD", "SMP", "SMA", "SMK"]).optional(),
+  studentClass: z.string().trim().max(40).optional(),
+  whatsapp: phoneSchema.optional().or(z.literal("")),
+  uploadId: z.string().trim().max(80).nullable().optional(),
+  pageCount: z.number().int().min(1).max(300),
+  copies: z.number().int().min(1).max(999),
+  colorMode: z.enum(["black_white", "color"]),
+  sides: z.enum(["single", "duplex"]),
+  finishing: z.boolean().default(false),
+  note: z.string().trim().max(500).optional(),
+}).superRefine((data, ctx) => {
+  if (data.segment === "student" && !data.studentName) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["studentName"],
+      message: "Nama siswa wajib diisi.",
+    });
+  }
+  if (data.segment === "student" && !data.schoolName) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["schoolName"],
+      message: "Asal sekolah wajib diisi.",
+    });
+  }
+  if (data.segment === "student" && !data.studentClass) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["studentClass"],
+      message: "Kelas wajib diisi.",
+    });
+  }
+});
+
+export const printServiceRateSchema = z.object({
+  segment: z.enum(["teacher", "student"]),
+  serviceCode: z.string().trim().min(1).max(60).regex(/^[a-z0-9-]+$/),
+  serviceName: z.string().trim().min(2).max(120),
+  paperType: z.string().trim().min(1).max(40),
+  blackWhiteSingle: z.coerce.number().int().min(0).max(100_000_000),
+  blackWhiteDuplex: z.coerce.number().int().min(0).max(100_000_000),
+  colorSingle: z.coerce.number().int().min(0).max(100_000_000),
+  colorDuplex: z.coerce.number().int().min(0).max(100_000_000),
+  finishingPrice: z.coerce.number().int().min(0).max(100_000_000),
+  minimumCopies: z.coerce.number().int().min(1).max(999),
+  isActive: z.boolean(),
+});
+
+export const printPromotionSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  serviceCode: z.string().trim().max(60).optional().or(z.literal("")),
+  discountType: z.enum(["fixed", "percent"]),
+  discountValue: z.coerce.number().int().min(1).max(100_000_000),
+  minimumCopies: z.coerce.number().int().min(1).max(999),
+  validFrom: z.string().trim().optional().or(z.literal("")),
+  validUntil: z.string().trim().optional().or(z.literal("")),
+  isActive: z.boolean(),
+}).superRefine((data, ctx) => {
+  if (data.discountType === "percent" && data.discountValue > 100) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["discountValue"],
+      message: "Diskon persen maksimal 100.",
+    });
+  }
+  if (data.validFrom && data.validUntil && data.validUntil <= data.validFrom) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["validUntil"],
+      message: "Tanggal akhir harus setelah tanggal mulai.",
+    });
+  }
+});
+
 export const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid.").max(120),
   password: z.string().min(1).max(200),

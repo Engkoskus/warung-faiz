@@ -1,11 +1,12 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { getSql } from "@/lib/db";
+import { getSql, withTransaction } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = new Map<string, string[]>([
   ["application/pdf", [".pdf"]],
+  ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", [".docx"]],
   ["image/jpeg", [".jpg", ".jpeg"]],
   ["image/png", [".png"]],
   ["image/webp", [".webp"]],
@@ -53,7 +54,37 @@ function validateMagic(buffer: Buffer, mime: string): boolean {
       buffer.subarray(8, 12).toString("latin1") === "WEBP"
     );
   }
+  if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    return hasDocxContents(buffer);
+  }
   return false;
+}
+
+function hasDocxContents(buffer: Buffer): boolean {
+  const minimum = Math.max(0, buffer.length - 65_557);
+  let endOfDirectory = -1;
+  for (let offset = buffer.length - 22; offset >= minimum; offset -= 1) {
+    if (buffer.readUInt32LE(offset) === 0x06054b50) {
+      endOfDirectory = offset;
+      break;
+    }
+  }
+  if (endOfDirectory < 0) return false;
+  const entries = buffer.readUInt16LE(endOfDirectory + 10);
+  let offset = buffer.readUInt32LE(endOfDirectory + 16);
+  const names = new Set<string>();
+  for (let index = 0; index < entries; index += 1) {
+    if (offset + 46 > buffer.length || buffer.readUInt32LE(offset) !== 0x02014b50) {
+      return false;
+    }
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    if (offset + 46 + nameLength > buffer.length) return false;
+    names.add(buffer.subarray(offset + 46, offset + 46 + nameLength).toString("utf8"));
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return names.has("[Content_Types].xml") && names.has("word/document.xml");
 }
 
 export interface StoredUpload {
@@ -68,6 +99,7 @@ export async function saveUploadedFile(file: File): Promise<StoredUpload> {
   if (!file || typeof file.arrayBuffer !== "function") {
     throw new AppError("File tidak valid.", 400);
   }
+
   if (file.size === 0) throw new AppError("File kosong.", 400);
   if (file.size > MAX_BYTES) {
     throw new AppError("Ukuran file maksimal 10 MB.", 400, "FILE_TOO_LARGE");
@@ -75,7 +107,7 @@ export async function saveUploadedFile(file: File): Promise<StoredUpload> {
   const mime = file.type.toLowerCase();
   if (!ALLOWED.has(mime)) {
     throw new AppError(
-      "Format file harus PDF, JPG, PNG, atau WebP.",
+      "Format file harus PDF, DOCX, JPG, PNG, atau WebP.",
       400,
       "FILE_TYPE"
     );
@@ -135,6 +167,36 @@ export async function saveUploadedFile(file: File): Promise<StoredUpload> {
     sizeBytes: buffer.length,
     storagePath,
   };
+}
+
+export async function deleteUnattachedUpload(fileId: string): Promise<void> {
+  const supabase = getServiceClient();
+  await withTransaction(async (tx) => {
+    const rows = await tx.query<{ id: string; storagePath: string }>(
+      `select id, storage_path from uploaded_files
+       where id = $1 and order_id is null for update`,
+      [fileId]
+    );
+    const file = rows[0];
+    if (!file) {
+      throw new AppError(
+        "File tidak ditemukan atau sudah terhubung ke pesanan.",
+        404
+      );
+    }
+    const { error } = await supabase.storage.from(BUCKET).remove([file.storagePath]);
+    if (error) {
+      throw new AppError(
+        `Gagal menghapus file dari penyimpanan: ${error.message}`,
+        500
+      );
+    }
+    const deleted = await tx.query<{ id: string }>(
+      "delete from uploaded_files where id = $1 and order_id is null returning id",
+      [fileId]
+    );
+    if (!deleted[0]) throw new AppError("File sudah digunakan oleh pesanan.", 409);
+  });
 }
 
 export async function getFileForAuthorizedAccess(

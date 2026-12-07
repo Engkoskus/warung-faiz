@@ -1,4 +1,5 @@
-import { getReportData } from "@/lib/data/admin";
+import { getCustomerChannelReports, getReportData } from "@/lib/data/admin";
+import Link from "next/link";
 import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_RECORD_STATUS_LABEL,
@@ -31,6 +32,10 @@ export default async function AdminReportsPage({
   const now = new Date();
   const defaultFrom = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
   const defaultTo = isoDate(now);
+  const todayStart = new Date(`${defaultTo}T00:00:00+07:00`);
+  const weekday = new Date(`${defaultTo}T12:00:00+07:00`).getDay();
+  const weekStart = isoDate(new Date(todayStart.getTime() - ((weekday + 6) % 7) * 86_400_000));
+  const monthStart = `${defaultTo.slice(0, 7)}-01`;
   const from = one(search.dari) || defaultFrom;
   const to = one(search.sampai) || defaultTo;
   const error = one(search.error);
@@ -49,6 +54,7 @@ export default async function AdminReportsPage({
     );
   }
 
+  const channelReports = await getCustomerChannelReports(data.from, data.to);
   const maxDaily = Math.max(1, ...data.daily.map((day) => day.revenue));
 
   return (
@@ -69,13 +75,18 @@ export default async function AdminReportsPage({
           <input id="report-to" type="date" name="sampai" defaultValue={to} className="admin-input" />
         </div>
         <button type="submit" className="btn btn-primary btn-sm">Terapkan</button>
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
+          <Link className="btn btn-outline btn-sm" href={`/admin/laporan?dari=${defaultTo}&sampai=${defaultTo}`}>Hari ini</Link>
+          <Link className="btn btn-outline btn-sm" href={`/admin/laporan?dari=${weekStart}&sampai=${defaultTo}`}>Minggu ini</Link>
+          <Link className="btn btn-outline btn-sm" href={`/admin/laporan?dari=${monthStart}&sampai=${defaultTo}`}>Bulan ini</Link>
+        </div>
       </form>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["Pendapatan pesanan", formatIDR(data.orderValue), `${data.orderCount} pesanan, ${data.canceledCount} dibatalkan`],
-          ["Pendapatan produk", formatIDR(data.productRevenue), `HPP ${formatIDR(data.cogs)}`],
-          ["Laba kotor", formatIDR(data.grossProfit), "Pendapatan produk − HPP"],
+          ["Pendapatan produk", formatIDR(data.productRevenue), data.profitAvailable ? `HPP ${formatIDR(data.cogs)}` : "HPP belum lengkap"],
+          ["Laba kotor", data.profitAvailable ? formatIDR(data.grossProfit ?? 0) : "Belum tersedia", data.profitAvailable ? "Pendapatan produk − HPP tercatat" : "Biaya produksi belum tersedia untuk semua item"],
           ["Pembayaran terverifikasi", formatIDR(data.verifiedPayments), `Sisa tagihan ${formatIDR(data.outstanding)}`],
         ].map(([label, value, sub]) => (
           <div key={label} className="admin-card p-4">
@@ -85,6 +96,35 @@ export default async function AdminReportsPage({
           </div>
         ))}
       </div>
+
+      <section className="mt-4">
+        <h2 className="mb-2 text-sm font-extrabold text-ink-900">Laporan kanal pelanggan</h2>
+        <div className="grid gap-3 xl:grid-cols-2">
+          {channelReports.map((entry) => (
+            <article key={entry.segment} className="admin-card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-extrabold text-ink-950">
+                    {entry.segment === "teacher" ? "Pesanan Guru" : "Pesanan Siswa"}
+                  </h3>
+                  <p className="mt-1 text-xs text-ink-500">
+                    {entry.orderCount} pesanan · {formatNumber(entry.pagesPrinted)} halaman cetak
+                  </p>
+                </div>
+                <p className="text-sm font-extrabold text-brand-700">{formatIDR(entry.revenue)}</p>
+              </div>
+              <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+                <p className="rounded-lg bg-ink-50 p-2">Pelanggan berulang: <strong>{entry.repeatCustomers}</strong></p>
+                <p className="rounded-lg bg-ink-50 p-2">Layanan terbanyak: <strong>{entry.topService?.name ?? "—"}</strong></p>
+                <p className="rounded-lg bg-ink-50 p-2">Sekolah terbanyak: <strong>{entry.topSchool?.name ?? "—"}</strong></p>
+              </div>
+              <p className="mt-2 text-[0.65rem] text-ink-400">
+                Omzet saja; keuntungan tidak ditampilkan tanpa data biaya produksi yang lengkap. Pelanggan berulang dihitung dari identitas yang tertaut ke nomor WhatsApp atau profil mitra.
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <section className="admin-card p-4">
@@ -99,7 +139,7 @@ export default async function AdminReportsPage({
                   <p className="text-xs font-bold text-brand-700">{formatIDR(entry.revenue)}</p>
                 </div>
                 <p className="mt-0.5 text-[0.65rem] text-ink-500">
-                  {entry.orders} pesanan · {entry.items} item · laba {formatIDR(entry.revenue - entry.cogs)}
+                  {entry.orders} pesanan · {entry.items} item · laba {entry.unknownCostItems > 0 ? "belum tersedia (HPP belum lengkap)" : formatIDR(entry.revenue - entry.cogs)}
                 </p>
               </div>
             ))}

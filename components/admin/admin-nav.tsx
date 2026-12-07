@@ -15,6 +15,9 @@ import {
   Store,
   Tags,
   Users,
+  GraduationCap,
+  Printer,
+  TicketPercent,
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/admin/actions";
@@ -23,9 +26,14 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/admin/pesanan", label: "Pesanan", icon: ShoppingBag },
+  { href: "/admin/pesanan-guru", label: "Pesanan Guru", icon: GraduationCap },
+  { href: "/admin/pesanan-siswa", label: "Pesanan Siswa", icon: Printer },
   { href: "/admin/produk", label: "Produk", icon: Boxes },
   { href: "/admin/kategori", label: "Kategori", icon: Tags },
   { href: "/admin/pelanggan", label: "Pelanggan", icon: Users },
+  { href: "/admin/mitra-guru", label: "Mitra Guru", icon: GraduationCap },
+  { href: "/admin/tarif-cetak", label: "Tarif Cetak", icon: Printer },
+  { href: "/admin/promo-cetak", label: "Promo Cetak", icon: TicketPercent },
   { href: "/admin/laporan", label: "Laporan", icon: BarChart3 },
   { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
 ];
@@ -52,7 +60,7 @@ export function AdminNav({ user }: { user: { name: string; email: string; role: 
         {NAV.map((item) => {
           const active = item.exact
             ? pathname === item.href
-            : pathname.startsWith(item.href);
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
@@ -107,7 +115,7 @@ export function AdminMobileNav({ user }: { user?: { name: string; email: string;
   const isReceiptPage = pathname.endsWith("/struk");
 
   const activeItem = NAV.find((item) =>
-    item.exact ? pathname === item.href : pathname.startsWith(item.href)
+    item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`)
   ) ?? NAV[0];
   const ActiveIcon = activeItem.icon;
 
@@ -150,7 +158,7 @@ export function AdminMobileNav({ user }: { user?: { name: string; email: string;
           {NAV.map((item) => {
             const active = item.exact
               ? pathname === item.href
-              : pathname.startsWith(item.href);
+              : pathname === item.href || pathname.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}

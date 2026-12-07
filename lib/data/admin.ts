@@ -494,7 +494,7 @@ function startOfJakartaDay(date = new Date()): Date {
 export interface DashboardData {
   monthRevenue: number;
   monthOrders: number;
-  monthProfit: number;
+  monthProfit: number | null;
   todayOrders: number;
   pendingOrders: number;
   awaitingPayment: number;
@@ -528,7 +528,8 @@ export async function getDashboardData(): Promise<DashboardData> {
     [monthStart.toISOString()]
   );
   const profit = await sql.query<Row>(
-    `select coalesce(sum(oi.line_total - (oi.cost_price * oi.quantity)),0)::int as profit
+    `select coalesce(sum(oi.line_total - (oi.cost_price * oi.quantity)),0)::int as profit,
+       count(*) filter (where oi.production_cost_known = false)::int as unknown_cost_items
      from order_items oi join orders o on o.id = oi.order_id
      where o.created_at >= $1 and o.status <> 'DIBATALKAN'`,
     [monthStart.toISOString()]
@@ -627,7 +628,9 @@ export async function getDashboardData(): Promise<DashboardData> {
   return {
     monthRevenue: toInt(monthStats[0]?.revenue),
     monthOrders: toInt(monthStats[0]?.orders),
-    monthProfit: toInt(profit[0]?.profit),
+    monthProfit: toInt(profit[0]?.unknownCostItems) > 0
+      ? null
+      : toInt(profit[0]?.profit),
     todayOrders: toInt(today[0]?.count),
     pendingOrders: toInt(pending[0]?.count),
     awaitingPayment: toInt(waitingPay[0]?.count),
@@ -651,13 +654,15 @@ export interface ReportData {
   orderValue: number;
   productRevenue: number;
   cogs: number;
-  grossProfit: number;
+  grossProfit: number | null;
+  profitAvailable: boolean;
   verifiedPayments: number;
   outstanding: number;
   byKind: Array<{
     kind: ProductKind;
     revenue: number;
     cogs: number;
+    unknownCostItems: number;
     orders: number;
     items: number;
   }>;
@@ -682,6 +687,83 @@ export interface ReportData {
     unit: string;
     costValue: number;
   }>;
+}
+
+export interface CustomerChannelReport {
+  segment: "teacher" | "student";
+  orderCount: number;
+  revenue: number;
+  pagesPrinted: number;
+  repeatCustomers: number;
+  topService: { name: string; quantity: number } | null;
+  topSchool: { name: string; orders: number } | null;
+}
+
+export async function getCustomerChannelReports(
+  fromIso: string,
+  toIso: string
+): Promise<CustomerChannelReport[]> {
+  const sql = await getSql();
+  const segments: CustomerChannelReport["segment"][] = ["teacher", "student"];
+  return Promise.all(segments.map(async (segment) => {
+    const params = [segment, fromIso, toIso];
+    const [summary, repeats, service, school] = await Promise.all([
+      sql.query<Row>(
+        `select count(*) filter (where status <> 'DIBATALKAN')::int as order_count,
+           coalesce(sum(total) filter (where status <> 'DIBATALKAN'),0)::int as revenue
+         from orders where customer_segment = $1 and created_at between $2 and $3`,
+        params
+      ),
+      sql.query<Row>(
+        `select count(*)::int as count from (
+           select customer_id from orders
+           where customer_segment = $1 and created_at between $2 and $3
+             and customer_id is not null and status <> 'DIBATALKAN'
+           group by customer_id having count(*) > 1
+         ) repeat_customers`,
+        params
+      ),
+      sql.query<Row>(
+        `select oi.product_name as name, sum(oi.quantity)::int as quantity
+         from order_items oi join orders o on o.id = oi.order_id
+         where o.customer_segment = $1 and o.created_at between $2 and $3
+           and o.status <> 'DIBATALKAN'
+         group by oi.product_name order by sum(oi.quantity) desc limit 1`,
+        params
+      ),
+      sql.query<Row>(
+        `select school_name as name, count(*)::int as orders from orders
+         where customer_segment = $1 and created_at between $2 and $3
+           and status <> 'DIBATALKAN' and school_name is not null
+         group by school_name order by count(*) desc limit 1`,
+        params
+      ),
+    ]);
+    const pages = await sql.query<Row>(
+      `select coalesce(sum(
+         coalesce(nullif(oi.printing_spec->>'pageCount','')::int,
+                  nullif(oi.printing_spec->'analysis'->>'pageCount','')::int, 0)
+         * oi.quantity
+       ),0)::int as pages
+       from order_items oi join orders o on o.id = oi.order_id
+       where o.customer_segment = $1 and o.created_at between $2 and $3
+         and o.status <> 'DIBATALKAN'`,
+      params
+    );
+    return {
+      segment,
+      orderCount: toInt(summary[0]?.orderCount),
+      revenue: toInt(summary[0]?.revenue),
+      pagesPrinted: toInt(pages[0]?.pages),
+      repeatCustomers: toInt(repeats[0]?.count),
+      topService: service[0]
+        ? { name: String(service[0].name), quantity: toInt(service[0].quantity) }
+        : null,
+      topSchool: school[0]
+        ? { name: String(school[0].name), orders: toInt(school[0].orders) }
+        : null,
+    };
+  }));
 }
 
 export async function getReportData(
@@ -713,7 +795,8 @@ export async function getReportData(
   const itemSummary = await sql.query<Row>(
     `select
        coalesce(sum(oi.line_total),0)::int as revenue,
-       coalesce(sum(oi.cost_price * oi.quantity),0)::int as cogs
+       coalesce(sum(oi.cost_price * oi.quantity) filter (where oi.production_cost_known),0)::int as cogs,
+       count(*) filter (where not oi.production_cost_known)::int as unknown_cost_items
      from order_items oi join orders o on o.id = oi.order_id
      where o.created_at between $1 and $2 and o.status <> 'DIBATALKAN'`,
     params
@@ -728,7 +811,8 @@ export async function getReportData(
     `select
        oi.product_kind as kind,
        coalesce(sum(oi.line_total),0)::int as revenue,
-       coalesce(sum(oi.cost_price * oi.quantity),0)::int as cogs,
+       coalesce(sum(oi.cost_price * oi.quantity) filter (where oi.production_cost_known),0)::int as cogs,
+       count(*) filter (where not oi.production_cost_known)::int as unknown_cost_items,
        count(distinct oi.order_id)::int as orders,
        coalesce(sum(oi.quantity),0)::int as items
      from order_items oi join orders o on o.id = oi.order_id
@@ -798,6 +882,7 @@ export async function getReportData(
   );
 
   const byKindMap = new Map(byKindRows.map((row) => [String(row.kind), row]));
+  const profitAvailable = toInt(itemSummary[0]?.unknownCostItems) === 0;
   return {
     from: from.toISOString(),
     to: to.toISOString(),
@@ -806,8 +891,10 @@ export async function getReportData(
     orderValue: toInt(summary[0]?.orderValue),
     productRevenue: toInt(itemSummary[0]?.revenue),
     cogs: toInt(itemSummary[0]?.cogs),
-    grossProfit:
-      toInt(itemSummary[0]?.revenue) - toInt(itemSummary[0]?.cogs),
+    grossProfit: profitAvailable
+      ? toInt(itemSummary[0]?.revenue) - toInt(itemSummary[0]?.cogs)
+      : null,
+    profitAvailable,
     verifiedPayments: toInt(payments[0]?.verified),
     outstanding: Math.max(
       0,
@@ -817,6 +904,7 @@ export async function getReportData(
       kind,
       revenue: toInt(byKindMap.get(kind)?.revenue),
       cogs: toInt(byKindMap.get(kind)?.cogs),
+      unknownCostItems: toInt(byKindMap.get(kind)?.unknownCostItems),
       orders: toInt(byKindMap.get(kind)?.orders),
       items: toInt(byKindMap.get(kind)?.items),
     })),

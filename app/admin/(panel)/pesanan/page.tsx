@@ -26,6 +26,10 @@ export default async function AdminOrdersPage({
   const q = one(search.q);
   const status = one(search.status);
   const type = one(search.type);
+  const segment = one(search.segment);
+  const school = one(search.school);
+  const fromDate = one(search.dari);
+  const toDate = one(search.sampai);
   const page = Math.max(1, Number(one(search.hal)) || 1);
   const ok = one(search.ok);
   const error = one(search.error);
@@ -34,6 +38,12 @@ export default async function AdminOrdersPage({
     search: q || undefined,
     status: status || undefined,
     type: type || undefined,
+    segment: ["general", "teacher", "student"].includes(segment)
+      ? segment as "general" | "teacher" | "student"
+      : undefined,
+    school: school || undefined,
+    fromDate: fromDate || undefined,
+    toDate: toDate || undefined,
     page,
     limit: 20,
   });
@@ -42,6 +52,10 @@ export default async function AdminOrdersPage({
   if (q) params.set("q", q);
   if (status) params.set("status", status);
   if (type) params.set("type", type);
+  if (segment) params.set("segment", segment);
+  if (school) params.set("school", school);
+  if (fromDate) params.set("dari", fromDate);
+  if (toDate) params.set("sampai", toDate);
 
   return (
     <div>
@@ -51,7 +65,7 @@ export default async function AdminOrdersPage({
       />
       <Banner ok={ok} error={error} />
 
-      <form action="/admin/pesanan" method="get" className="admin-card mb-4 grid gap-2 p-3 sm:grid-cols-[1fr_180px_150px_auto]">
+      <form action="/admin/pesanan" method="get" className="admin-card mb-4 grid gap-2 p-3 sm:grid-cols-2 xl:grid-cols-6">
         <label className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input name="q" defaultValue={q} className="admin-input pl-9" placeholder="Cari nomor, nama, WhatsApp…" />
@@ -68,6 +82,15 @@ export default async function AdminOrdersPage({
           <option value="snack">Camilan</option>
           <option value="mixed">Campuran</option>
         </select>
+        <select name="segment" defaultValue={segment} className="admin-input">
+          <option value="">Semua kanal</option>
+          <option value="general">Umum</option>
+          <option value="teacher">Mitra Guru</option>
+          <option value="student">Siswa</option>
+        </select>
+        <input name="school" defaultValue={school} className="admin-input" placeholder="Sekolah" />
+        <input type="date" name="dari" defaultValue={fromDate} className="admin-input" aria-label="Tanggal mulai" />
+        <input type="date" name="sampai" defaultValue={toDate} className="admin-input" aria-label="Tanggal akhir" />
         <button type="submit" className="btn btn-primary btn-sm">Filter</button>
       </form>
 

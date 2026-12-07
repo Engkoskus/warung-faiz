@@ -8,6 +8,8 @@ export function TrackForm() {
   const router = useRouter();
   const [orderNumber, setOrderNumber] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [token, setToken] = useState("");
+  const [useToken, setUseToken] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +21,7 @@ export function TrackForm() {
       const res = await fetch("/api/track", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ orderNumber, whatsapp }),
+        body: JSON.stringify(useToken ? { orderNumber, token } : { orderNumber, whatsapp }),
       });
       const data = (await res.json().catch(() => null)) as
         | { orderPath?: string; error?: string }
@@ -45,7 +47,7 @@ export function TrackForm() {
         Lacak pesanan Anda
       </h2>
       <p className="mt-1.5 text-center text-sm text-ink-500">
-        Masukkan nomor pesanan dan nomor WhatsApp yang dipakai saat checkout.
+        Cari pesanan dengan WhatsApp, atau gunakan token akses dari tautan pesanan.
       </p>
 
       <div className="mt-5 space-y-3">
@@ -63,7 +65,7 @@ export function TrackForm() {
             autoCapitalize="characters"
           />
         </div>
-        <div>
+        {!useToken && <div>
           <label className="label" htmlFor="track-wa">Nomor WhatsApp</label>
           <input
             id="track-wa"
@@ -75,7 +77,14 @@ export function TrackForm() {
             inputMode="tel"
             autoComplete="tel"
           />
-        </div>
+        </div>}
+        {useToken && <div>
+          <label className="label" htmlFor="track-token">Token akses pesanan</label>
+          <input id="track-token" className="input" value={token} onChange={(e) => setToken(e.target.value)} required minLength={32} maxLength={200} autoComplete="off" />
+        </div>}
+        <button type="button" className="text-left text-xs font-bold text-brand-700 underline" onClick={() => setUseToken((current) => !current)}>
+          {useToken ? "Gunakan nomor WhatsApp" : "Tidak memakai WhatsApp? Gunakan token akses"}
+        </button>
       </div>
 
       {error && (

@@ -34,7 +34,10 @@ const checks: Array<{ name: string; run: () => Promise<void> }> = [
     run: async () => {
       const res = await fetch(`${baseUrl}/api/track`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          origin: baseUrl,
+        },
         body: "{}",
       });
       if (res.status !== 422 && res.status !== 400) {

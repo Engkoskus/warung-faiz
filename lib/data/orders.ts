@@ -62,8 +62,13 @@ export function mapOrder(row: Row, includeToken = false): Order {
     ...(includeToken ? { publicToken: String(row.publicToken) } : {}),
     customerId: asNullableString(row.customerId),
     customerName: String(row.customerName),
-    customerWhatsapp: String(row.customerWhatsapp),
+    customerWhatsapp: String(row.customerWhatsapp ?? ""),
     orderType: row.orderType as OrderType,
+    customerSegment: (row.customerSegment as Order["customerSegment"]) ?? "general",
+    teacherPartnerId: asNullableString(row.teacherPartnerId),
+    schoolName: asNullableString(row.schoolName),
+    schoolLevel: asNullableString(row.schoolLevel),
+    studentClass: asNullableString(row.studentClass),
     status: row.status as OrderStatus,
     paymentStatus: row.paymentStatus as PaymentStatus,
     paymentMethod: row.paymentMethod as PaymentMethod,
@@ -592,8 +597,8 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         `insert into order_items
           (id, order_id, product_id, product_name, product_slug, product_kind,
            variant_id, variant_name, quantity, unit_price, cost_price, line_total,
-           note, printing_spec, uploaded_file_id, created_at)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+           production_cost_known, note, printing_spec, uploaded_file_id, created_at)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
         [
           itemId,
           orderId,
@@ -607,6 +612,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
           line.unitPrice,
           line.costPrice,
           line.lineTotal,
+          line.costPrice > 0,
           line.note,
           JSON.stringify(line.printingSpec ?? {}),
           line.uploadId,
@@ -720,6 +726,10 @@ export interface OrderListFilters {
   search?: string;
   status?: string;
   type?: string;
+  segment?: "general" | "teacher" | "student";
+  school?: string;
+  fromDate?: string;
+  toDate?: string;
   page?: number;
   limit?: number;
 }
@@ -747,6 +757,22 @@ export async function listOrders(filters: OrderListFilters = {}): Promise<{
     params.push(filters.type);
     where.push(`order_type = $${params.length}`);
   }
+  if (filters.segment) {
+    params.push(filters.segment);
+    where.push(`customer_segment = $${params.length}`);
+  }
+  if (filters.school?.trim()) {
+    params.push(`%${filters.school.trim()}%`);
+    where.push(`school_name ilike $${params.length}`);
+  }
+  if (filters.fromDate && /^\d{4}-\d{2}-\d{2}$/.test(filters.fromDate)) {
+    params.push(filters.fromDate);
+    where.push(`created_at >= $${params.length}::date`);
+  }
+  if (filters.toDate && /^\d{4}-\d{2}-\d{2}$/.test(filters.toDate)) {
+    params.push(filters.toDate);
+    where.push(`created_at < ($${params.length}::date + interval '1 day')`);
+  }
   const page = Math.max(1, filters.page ?? 1);
   const limit = Math.min(Math.max(filters.limit ?? 20, 1), 100);
   const offset = (page - 1) * limit;
@@ -762,7 +788,7 @@ export async function listOrders(filters: OrderListFilters = {}): Promise<{
     `select o.*,
        coalesce((select sum(p.amount) from payments p where p.order_id = o.id and p.status = 'verified'), 0)::int as paid_amount
      from orders o
-     ${where.length ? `where ${where.map((clause) => clause.replace(/\b(order_number|customer_name|customer_whatsapp|status|order_type)\b/g, "o.$1")).join(" and ")}` : ""}
+     ${where.length ? `where ${where.map((clause) => clause.replace(/\b(order_number|customer_name|customer_whatsapp|status|order_type|customer_segment|school_name|created_at)\b/g, "o.$1")).join(" and ")}` : ""}
      order by o.created_at desc
      limit $${orderParams.length - 1} offset $${orderParams.length}`,
     orderParams
