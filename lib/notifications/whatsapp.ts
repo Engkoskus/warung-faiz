@@ -25,8 +25,7 @@ function configured(): WhatsAppConfig | null {
       : null;
   }
   if (provider === "fonnte") {
-    const token =
-      process.env.WHATSAPP_API_TOKEN ?? process.env.FONNTE_API_TOKEN;
+    const token = process.env.FONNTE_API_TOKEN;
     return token
       ? {
           provider: "fonnte",
@@ -36,8 +35,7 @@ function configured(): WhatsAppConfig | null {
       : null;
   }
   if (provider === "wablas") {
-    const token =
-      process.env.WHATSAPP_API_TOKEN ?? process.env.WABLAS_API_TOKEN;
+    const token = process.env.WABLAS_API_TOKEN;
     return token
       ? {
           provider: "wablas",
