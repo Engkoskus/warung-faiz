@@ -22,6 +22,13 @@ export function PromoBanner({
 
   useEffect(() => {
     if (paused || messages.length < 2) return;
+    const ua = navigator.userAgent.toLowerCase();
+    const lowPower =
+      document.documentElement.classList.contains("wf-low-power") ||
+      /armv7l|i686|i386|x86_32|32-bit/.test(ua) ||
+      window.matchMedia("(max-width: 767px)").matches;
+    if (lowPower) return;
+
     const timer = window.setInterval(() => {
       setActiveIndex((index) => (index + 1) % messages.length);
     }, 5000);

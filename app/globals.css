@@ -432,6 +432,68 @@
   }
 }
 
+@media (max-width: 767px), (pointer: coarse) {
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .noise-bg {
+    display: none;
+  }
+
+  .logo-wiggle {
+    animation: none;
+  }
+
+  .promo-banner-slide {
+    animation: none;
+  }
+
+  .surface,
+  .admin-card,
+  .shadow-soft,
+  .shadow-card {
+    box-shadow: none;
+  }
+
+  .surface {
+    transition-duration: 100ms;
+  }
+}
+
+.wf-low-power [class*="backdrop-blur"],
+.wf-low-power [class*="backdrop-filter"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.wf-low-power .noise-bg,
+.wf-low-power .promo-banner-slide,
+.wf-low-power .logo-wiggle {
+  animation: none;
+}
+
+.wf-low-power .noise-bg {
+  display: none;
+}
+
+.wf-low-power .surface,
+.wf-low-power .shadow-soft,
+.wf-low-power .shadow-card {
+  box-shadow: none;
+}
+
+.wf-low-power *,
+.wf-low-power *::before,
+.wf-low-power *::after {
+  transition-duration: 80ms !important;
+}
+
+.wf-low-power img {
+  image-rendering: auto;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;

@@ -6,6 +6,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { InstallPrompt, ServiceWorkerRegister } from "@/components/pwa";
 import { ChatOrder } from "@/components/storefront/chat-order";
+import { PerformanceMode } from "@/components/performance-mode";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -66,6 +67,7 @@ export default function RootLayout({
   return (
     <html lang="id">
       <body>
+        <PerformanceMode />
         <ToastProvider>
           <CartProvider>
             {children}
