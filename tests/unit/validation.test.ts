@@ -260,6 +260,7 @@ test("pesanan siswa dapat tanpa WhatsApp tetapi harus mengisi identitas minimum"
     schoolLevel: "SMP",
     studentClass: "8A",
     whatsapp: "",
+    uploadId: "upload-1",
     pageCount: 2,
     analysis: {
       pageCount: 2,
@@ -273,12 +274,34 @@ test("pesanan siswa dapat tanpa WhatsApp tetapi harus mengisi identitas minimum"
   });
   assert.equal(valid.success, true);
 
+  const missingFile = printServiceOrderSchema.safeParse({
+    segment: "student",
+    serviceCode: "cetak-tugas",
+    paperType: "A4",
+    studentName: "Ayu",
+    schoolName: "SMP Contoh",
+    schoolLevel: "SMP",
+    studentClass: "8A",
+    pageCount: 2,
+    analysis: {
+      pageCount: 2,
+      blackWhitePages: 2,
+      lightColorPages: 0,
+      mediumColorPages: 0,
+      fullColorPages: 0,
+    },
+    copies: 1,
+    sides: "single",
+  });
+  assert.equal(missingFile.success, false);
+
   const missingClass = printServiceOrderSchema.safeParse({
     segment: "student",
     serviceCode: "cetak-tugas",
     paperType: "A4",
     studentName: "Ayu",
     schoolName: "SMP Contoh",
+    uploadId: "upload-1",
     pageCount: 2,
     analysis: {
       pageCount: 2,

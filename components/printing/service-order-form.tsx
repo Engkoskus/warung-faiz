@@ -78,9 +78,20 @@ export function PrintServiceOrderForm({
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Gagal memuat tarif."));
   }, [rates.length, segment, prefill]);
 
-  const selectedRate = rates.find((rate) => rate.id === rateId) ?? null;
+  const selectedRate = segment === "student"
+    ? rates[0] ?? null
+    : rates.find((rate) => rate.id === rateId) ?? null;
   const printAnalysis = useMemo<PrintAnalysis>(() => {
     if (automaticAnalysis) return automaticAnalysis;
+    if (segment === "student") {
+      return {
+        pageCount: 0,
+        blackWhitePages: 0,
+        lightColorPages: 0,
+        mediumColorPages: 0,
+        fullColorPages: 0,
+      };
+    }
     return {
       pageCount: pages,
       blackWhitePages: manualTier === "blackWhite" ? pages : 0,
@@ -88,7 +99,7 @@ export function PrintServiceOrderForm({
       mediumColorPages: manualTier === "mediumColor" ? pages : 0,
       fullColorPages: manualTier === "fullColor" ? pages : 0,
     };
-  }, [automaticAnalysis, manualTier, pages]);
+  }, [automaticAnalysis, manualTier, pages, segment]);
   const estimate = selectedRate
     ? estimatePrintServicePrice({
         rate: selectedRate,
@@ -107,10 +118,7 @@ export function PrintServiceOrderForm({
     setFileName("");
     setAutomaticAnalysis(null);
     try {
-      const isWordDocument =
-        file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" ||
-        file.name.toLowerCase().endsWith(".docx");
-      const fileAnalysis = isWordDocument ? null : await analyzePrintFile(file);
+      const fileAnalysis = await analyzePrintFile(file);
       const form = new FormData();
       form.set("file", file);
       const response = await fetch("/api/uploads", { method: "POST", body: form });
@@ -118,10 +126,8 @@ export function PrintServiceOrderForm({
       if (!response.ok || !data.id) throw new Error(data.error ?? "Unggah file gagal.");
       setUploadId(data.id);
       setFileName(file.name);
-      if (fileAnalysis) {
-        setAutomaticAnalysis(fileAnalysis);
-        setPages(fileAnalysis.pageCount);
-      }
+      setAutomaticAnalysis(fileAnalysis);
+      setPages(fileAnalysis.pageCount);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "File tidak dapat diproses.");
     } finally {
@@ -153,6 +159,9 @@ export function PrintServiceOrderForm({
     setBusy(true);
     try {
       if (!selectedRate) throw new Error("Tarif layanan belum tersedia.");
+      if (segment === "student" && (!uploadId || !automaticAnalysis)) {
+        throw new Error("Unggah dokumen agar halaman dan tarif dapat dihitung otomatis.");
+      }
       if (copies < selectedRate.minimumCopies) {
         throw new Error(`Minimal ${selectedRate.minimumCopies} rangkap untuk layanan ini.`);
       }
@@ -169,7 +178,7 @@ export function PrintServiceOrderForm({
           studentClass: segment === "student" ? studentClass : undefined,
           whatsapp: segment === "student" ? whatsapp : undefined,
           uploadId,
-          pageCount: pages,
+          pageCount: printAnalysis.pageCount,
           analysis: printAnalysis,
           copies,
           sides,
@@ -267,30 +276,40 @@ export function PrintServiceOrderForm({
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-bold text-ink-700">
-              Jenis layanan
-              <select className="admin-input mt-1" value={rateId} onChange={(e) => setRateId(e.target.value)}>
-                {rates.map((rate) => (
-                  <option key={rate.id} value={rate.id}>{rate.serviceName} · {rate.paperType}</option>
-                ))}
-              </select>
-            </label>
+            {segment === "student" ? (
+              <div className="text-xs font-bold text-ink-700">
+                Kategori cetak siswa
+                <p className="admin-input mt-1 font-semibold">
+                  {selectedRate ? `${selectedRate.serviceName} · ${selectedRate.paperType}` : "Tarif belum tersedia"}
+                </p>
+              </div>
+            ) : (
+              <label className="text-xs font-bold text-ink-700">
+                Jenis layanan
+                <select className="admin-input mt-1" value={rateId} onChange={(e) => setRateId(e.target.value)}>
+                  {rates.map((rate) => (
+                    <option key={rate.id} value={rate.id}>{rate.serviceName} · {rate.paperType}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="text-xs font-bold text-ink-700">
               Dokumen (PDF, Word, atau gambar)
-              <input className="admin-input mt-1" type="file" accept="application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" disabled={fileBusy} onChange={(e) => void upload(e.target.files?.[0])} />
+              <input className="admin-input mt-1" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" disabled={fileBusy} onChange={(e) => void upload(e.target.files?.[0])} />
               <span className="mt-1 block font-normal text-ink-500">{fileBusy ? "Menganalisis dan mengunggah…" : fileName || "PDF/Word/gambar, maksimal 10 MB. File privat."}</span>
               {uploadId && <button type="button" className="mt-1 text-[0.7rem] font-bold text-red-700 underline" onClick={() => void removeUpload()}>Hapus file sebelum checkout</button>}
             </label>
             <label className="text-xs font-bold text-ink-700">
               Jumlah halaman
-              <input className="admin-input mt-1" type="number" min={1} max={300} value={pages} disabled={automaticAnalysis !== null} onChange={(e) => setPages(Math.max(1, Number(e.target.value)))} required />
-              {automaticAnalysis && <span className="mt-1 block font-normal text-ink-500">Jumlah halaman dibaca otomatis dari PDF/gambar.</span>}
+              <input className="admin-input mt-1" type="number" min={1} max={300} value={automaticAnalysis?.pageCount ?? (segment === "student" ? "" : pages)} disabled={segment === "student" || automaticAnalysis !== null} onChange={(e) => setPages(Math.max(1, Number(e.target.value)))} required={segment === "teacher"} />
+              {automaticAnalysis && <span className="mt-1 block font-normal text-ink-500">{fileName.toLowerCase().endsWith(".docx") ? "Perkiraan halaman dibaca otomatis dari metadata/isi Word." : "Jumlah halaman dibaca otomatis dari file."}</span>}
+              {segment === "student" && !automaticAnalysis && <span className="mt-1 block font-normal text-ink-500">Unggah file untuk menghitung halaman otomatis.</span>}
             </label>
             <label className="text-xs font-bold text-ink-700">
               Jumlah rangkap
               <input className="admin-input mt-1" type="number" min={selectedRate?.minimumCopies ?? 1} max={999} value={copies} onChange={(e) => setCopies(Math.max(1, Number(e.target.value)))} required />
             </label>
-            {!automaticAnalysis && (
+            {segment === "teacher" && !automaticAnalysis && (
               <label className="text-xs font-bold text-ink-700">
                 Kelas cetak (Word/tanpa file)
                 <select className="admin-input mt-1" value={manualTier} onChange={(e) => setManualTier(e.target.value as PrintColorTier)}>
@@ -321,8 +340,10 @@ export function PrintServiceOrderForm({
           </label>
           <div className="rounded-xl border border-brand-200 bg-brand-50 p-4">
             <div className="flex justify-between gap-3 text-sm">
-              <span className="text-ink-600">{pages} halaman × {copies} rangkap</span>
-              <strong className="text-lg text-brand-800">{formatIDR(estimate.subtotal)}</strong>
+              <span className="text-ink-600">{automaticAnalysis?.pageCount ?? (segment === "student" ? "—" : pages)} halaman × {copies} rangkap</span>
+              <strong className="text-lg text-brand-800">
+                {segment === "student" && !automaticAnalysis ? "Unggah file" : formatIDR(estimate.subtotal)}
+              </strong>
             </div>
             <ul className="mt-2 space-y-1 text-[0.7rem] text-ink-600">
               {([
@@ -348,12 +369,12 @@ export function PrintServiceOrderForm({
               )}
             </ul>
             <p className="mt-1 text-[0.7rem] text-ink-600">
-              PDF/gambar dianalisis per halaman: B/W ≤0,5%; ringan ≤5%; sedang ≤30%; full warna &gt;30%. Word atau tanpa file memakai kelas pilihan dan jumlah halaman manual. Estimasi akhir menunggu pemeriksaan admin.
+              PDF/gambar dianalisis otomatis per halaman dari area warna. Word diperkirakan dari metadata jumlah halaman dan format teks berwarna; hasilnya dapat berbeda dari hasil cetak sebenarnya. Tarif: B/W ≤0,5%; ringan ≤5%; sedang ≤30%; full warna &gt;30%. Estimasi akhir menunggu pemeriksaan admin.
             </p>
           </div>
           <p aria-live="polite" className="text-sm text-red-700">{error}</p>
-          <button type="submit" className="btn btn-primary w-full" disabled={busy || fileBusy}>
-            {busy ? "Menyimpan pesanan…" : "Pesan Cetak Sekarang"}
+          <button type="submit" className="btn btn-primary w-full" disabled={busy || fileBusy || (segment === "student" && (!uploadId || !automaticAnalysis))}>
+            {busy ? "Menyimpan pesanan…" : segment === "student" && !automaticAnalysis ? "Unggah file untuk menghitung harga" : "Pesan Cetak Sekarang"}
           </button>
         </>
       )}

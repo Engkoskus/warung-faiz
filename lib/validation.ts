@@ -196,6 +196,13 @@ export const printServiceOrderSchema = z.object({
       message: "Kelas wajib diisi.",
     });
   }
+  if (data.segment === "student" && !data.uploadId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["uploadId"],
+      message: "File wajib diunggah untuk pesanan cetak siswa.",
+    });
+  }
   if (data.pageCount !== data.analysis.pageCount) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,

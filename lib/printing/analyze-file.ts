@@ -1,5 +1,6 @@
 "use client";
 
+import { strFromU8, unzipSync } from "fflate";
 import type { PrintAnalysis } from "@/lib/types";
 import {
   classifyColorCoverage,
@@ -14,6 +15,10 @@ const SUPPORTED_IMAGE_TYPES = new Set([
   "image/png",
   "image/webp",
 ]);
+const WORD_MIME_TYPE =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MAX_WORD_XML_BYTES = 8 * 1024 * 1024;
+const ESTIMATED_WORDS_PER_PAGE = 450;
 
 function canvasForSize(width: number, height: number): HTMLCanvasElement {
   const scale = Math.min(MAX_CANVAS_EDGE / width, MAX_CANVAS_EDGE / height, 1);
@@ -66,6 +71,102 @@ function blankAnalysis(): PrintAnalysis {
     mediumColorPages: 0,
     fullColorPages: 0,
   };
+}
+
+function decodeXmlText(value: string): string {
+  return value
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, "\"")
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/&#(\d+);/g, (_, code: string) =>
+      String.fromCodePoint(Number(code))
+    )
+    .replace(/&#x([0-9a-f]+);/gi, (_, code: string) =>
+      String.fromCodePoint(Number.parseInt(code, 16))
+    );
+}
+
+function wordText(xml: string): string {
+  return Array.from(
+    xml.matchAll(/<w:t\b[^>]*>([\s\S]*?)<\/w:t>/gi),
+    (match) => decodeXmlText(match[1])
+  ).join(" ");
+}
+
+function wordPageTier(xml: string): ReturnType<typeof classifyColorCoverage> {
+  let totalCharacters = 0;
+  let coloredCharacters = 0;
+
+  for (const match of xml.matchAll(/<w:r\b[^>]*>([\s\S]*?)<\/w:r>/gi)) {
+    const run = match[1];
+    const textLength = wordText(run).replace(/\s/g, "").length;
+    if (textLength === 0) continue;
+    totalCharacters += textLength;
+
+    const color = run.match(/<w:color\b[^>]*w:val=["']([^"']+)["']/i)?.[1];
+    const hasThemeColor =
+      /<w:color\b[^>]*w:themeColor=["'](?!text1|background1|auto)[^"']+["']/i.test(run);
+    if (
+      (color && color.toLowerCase() !== "auto" && color.toLowerCase() !== "000000") ||
+      hasThemeColor
+    ) {
+      coloredCharacters += textLength;
+    }
+  }
+
+  return classifyColorCoverage(
+    totalCharacters === 0 ? 0 : (coloredCharacters / totalCharacters) * 100
+  );
+}
+
+export function analyzeWordDocument(data: Uint8Array): PrintAnalysis {
+  const allowedParts = new Set([
+    "word/document.xml",
+    "docProps/app.xml",
+  ]);
+  const parts = unzipSync(data, {
+    filter: ({ name, originalSize }) =>
+      allowedParts.has(name) && originalSize <= MAX_WORD_XML_BYTES,
+  });
+  const documentXml = parts["word/document.xml"];
+  if (!documentXml) {
+    throw new Error("Struktur dokumen Word tidak valid atau terlalu besar.");
+  }
+
+  const xml = strFromU8(documentXml);
+  const appXml = parts["docProps/app.xml"]
+    ? strFromU8(parts["docProps/app.xml"])
+    : "";
+  const declaredPages = Number(appXml.match(/<Pages>(\d+)<\/Pages>/i)?.[1] ?? 0);
+  const pageSegments = xml.split(
+    /<w:lastRenderedPageBreak\b[^>]*\/>|<w:br\b(?=[^>]*w:type=["']page["'])[^>]*\/>|<w:pageBreakBefore\b[^>]*\/>/gi
+  );
+  const text = wordText(xml);
+  const estimatedPages = Math.max(
+    1,
+    Math.ceil((text.match(/\S+/g)?.length ?? 0) / ESTIMATED_WORDS_PER_PAGE)
+  );
+  const pageCount = declaredPages > 0
+    ? declaredPages
+    : pageSegments.length > 1
+      ? pageSegments.length
+      : estimatedPages;
+
+  if (pageCount > MAX_ANALYZED_PDF_PAGES) {
+    throw new Error(
+      `Dokumen Word maksimal ${MAX_ANALYZED_PDF_PAGES} halaman untuk estimasi otomatis.`
+    );
+  }
+
+  const tiers = pageSegments.map(wordPageTier);
+  const overallTier = wordPageTier(xml);
+  const result = blankAnalysis();
+  for (let page = 0; page < pageCount; page += 1) {
+    addTier(result, `${tiers[page] ?? overallTier}Pages`);
+  }
+  return result;
 }
 
 async function analyzeImage(file: File): Promise<PrintAnalysis> {
@@ -128,7 +229,15 @@ export async function analyzePrintFile(file: File): Promise<PrintAnalysis> {
   if (file.size > MAX_PRINT_FILE_BYTES) {
     throw new Error("Ukuran file maksimal 10 MB.");
   }
-  if (file.type === "application/pdf") return analyzePdf(file);
+  if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+    return analyzePdf(file);
+  }
+  if (
+    file.type === WORD_MIME_TYPE ||
+    file.name.toLowerCase().endsWith(".docx")
+  ) {
+    return analyzeWordDocument(new Uint8Array(await file.arrayBuffer()));
+  }
   if (SUPPORTED_IMAGE_TYPES.has(file.type)) return analyzeImage(file);
-  throw new Error("Unggah PDF atau gambar JPG, PNG, atau WebP.");
+  throw new Error("Unggah PDF, Word DOCX, atau gambar JPG, PNG, atau WebP.");
 }
