@@ -14,36 +14,30 @@ export function Logo({
     <Link
       href="/"
       className={cn("group inline-flex items-center gap-2.5", className)}
-      aria-label="WARUNG FAIZ — Beranda"
+      aria-label="WARUNG FAIZ — Percetakan & Camilan — Beranda"
     >
       <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-500 shadow-sm ring-1 ring-brand-600/20 transition-transform group-hover:-rotate-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/images/logo-mark.svg"
+          src="/icons/icon-192.png"
           alt=""
           width={40}
           height={40}
           className={cn("h-full w-full", animated && "logo-wiggle")}
         />
       </span>
-      <span className="leading-none">
-        <span
-          className={cn(
-            "block text-[0.95rem] font-extrabold tracking-tight",
-            inverted ? "text-white" : "text-ink-950"
-          )}
-        >
-          WARUNG <span className="text-brand-600">FAIZ</span>
-        </span>
-        <span
-          className={cn(
-            "mt-1 block text-[0.58rem] font-semibold uppercase tracking-[0.18em]",
-            inverted ? "text-ink-300" : "text-ink-500"
-          )}
-        >
-          Percetakan & Camilan
-        </span>
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={
+          inverted
+            ? "/images/wordmark-warung-faiz-inverted.png"
+            : "/images/wordmark-warung-faiz.png"
+        }
+        alt=""
+        width={570}
+        height={132}
+        className="h-auto w-40 shrink-0"
+      />
     </Link>
   );
 }

@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["standalone", "browser"],
   "orientation": "portrait-primary",
-  "background_color": "#fffaf5",
-  "theme_color": "#f97316",
+  "background_color": "#fff8f1",
+  "theme_color": "#ed5706",
   "lang": "id",
   "icons": [
     {
