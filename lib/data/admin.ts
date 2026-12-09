@@ -261,6 +261,22 @@ export async function toggleProductActive(id: string): Promise<void> {
   );
 }
 
+export async function deleteInactiveProduct(id: string): Promise<void> {
+  const sql = await getSql();
+  const deleted = await sql.query<Row>(
+    "delete from products where id = $1 and is_active = false returning id",
+    [id]
+  );
+  if (deleted.length) return;
+
+  const rows = await sql.query<Row>(
+    "select is_active from products where id = $1 limit 1",
+    [id]
+  );
+  if (!rows[0]) throw new AppError("Produk tidak ditemukan.", 404);
+  throw new AppError("Nonaktifkan produk sebelum menghapusnya.");
+}
+
 export async function updateStock(input: {
   productId: string;
   variantId?: string | null;

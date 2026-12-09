@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   createProduct,
+  deleteInactiveProduct,
   saveCategory,
   toggleCategoryActive,
   toggleProductActive,
@@ -178,6 +179,19 @@ export async function toggleProductAction(formData: FormData): Promise<void> {
   revalidatePath("/admin/produk");
   revalidatePath("/katalog");
   redirect("/admin/produk?ok=Status%20produk%20diperbarui.");
+}
+
+export async function deleteProductAction(formData: FormData): Promise<void> {
+  await currentAdminOrRedirect();
+  try {
+    await deleteInactiveProduct(str(formData, "id"));
+  } catch (error) {
+    errorRedirect("/admin/produk", error);
+  }
+  revalidatePath("/admin/produk");
+  revalidatePath("/katalog");
+  revalidatePath("/");
+  redirect("/admin/produk?ok=Produk%20nonaktif%20dihapus.");
 }
 
 export async function saveCategoryAction(formData: FormData): Promise<void> {

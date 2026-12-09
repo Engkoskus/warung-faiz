@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Pencil, Plus, Search } from "lucide-react";
 import { adminListProducts } from "@/lib/data/admin";
 import { toggleProductAction } from "@/app/admin/actions";
+import { DeleteProductButton } from "@/components/admin/delete-product-button";
 import { Banner, PageHeader } from "@/components/admin/ui";
 import { formatIDR, safeImageUrl } from "@/lib/utils";
 import { totalStock } from "@/lib/data/catalog";
@@ -108,6 +109,13 @@ export default async function AdminProductsPage({
                     {product.isActive ? "Nonaktif" : "Aktifkan"}
                   </button>
                 </form>
+                {!product.isActive && (
+                  <DeleteProductButton
+                    productId={product.id}
+                    productName={product.name}
+                    compact
+                  />
+                )}
               </div>
             </div>
           );
@@ -180,6 +188,12 @@ export default async function AdminProductsPage({
                             {product.isActive ? "Nonaktifkan" : "Aktifkan"}
                           </button>
                         </form>
+                        {!product.isActive && (
+                          <DeleteProductButton
+                            productId={product.id}
+                            productName={product.name}
+                          />
+                        )}
                       </div>
                     </td>
                   </tr>
