@@ -13,7 +13,7 @@ export function HeroAccentWord({ children }: { children: ReactNode }) {
       >
         <path
           d="M3 13 C 58 4, 152 3, 217 11"
-          stroke="#fb923c"
+          stroke="#ff9e53"
           strokeWidth="4.5"
           strokeLinecap="round"
         />

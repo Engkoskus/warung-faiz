@@ -26,18 +26,34 @@ export function Logo({
           className={cn("h-full w-full", animated && "logo-wiggle")}
         />
       </span>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={
-          inverted
-            ? "/images/wordmark-warung-faiz-inverted.png"
-            : "/images/wordmark-warung-faiz.png"
-        }
-        alt=""
-        width={570}
-        height={132}
-        className="h-auto w-40 shrink-0"
-      />
+      <span className="leading-none">
+        <span className="flex items-baseline gap-1">
+          <span
+            className={cn(
+              "text-[0.95rem] font-extrabold tracking-tight",
+              inverted ? "text-white" : "text-ink-950"
+            )}
+          >
+            WARUNG
+          </span>
+          <span
+            className={cn(
+              "inline-block -rotate-3 font-brand-script text-2xl font-bold leading-none tracking-tight",
+              inverted ? "text-brand-300" : "text-brand-500"
+            )}
+          >
+            FAIZ
+          </span>
+        </span>
+        <span
+          className={cn(
+            "mt-1 block text-[0.58rem] font-semibold uppercase tracking-[0.18em]",
+            inverted ? "text-ink-300" : "text-ink-600"
+          )}
+        >
+          Percetakan & Camilan
+        </span>
+      </span>
     </Link>
   );
 }

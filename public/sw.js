@@ -1,5 +1,5 @@
 /* WARUNG FAIZ service worker — cache publik saja, tidak pernah cache admin/API. */
-const VERSION = "wf-v3";
+const VERSION = "wf-v5";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline.html";
@@ -7,8 +7,6 @@ const OFFLINE_URL = "/offline.html";
 const PRECACHE = [
   OFFLINE_URL,
   "/manifest.webmanifest",
-  "/images/wordmark-warung-faiz.png",
-  "/images/wordmark-warung-faiz-inverted.png",
   "/images/hero-warung.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

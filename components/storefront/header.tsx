@@ -8,6 +8,7 @@ import {
   Menu,
   MessageCircle,
   Printer,
+  Search,
   ShoppingBag,
   Store,
   X,
@@ -26,6 +27,46 @@ const NAV = [
   { href: "/lacak", label: "Lacak Pesanan" },
   { href: "/kontak", label: "Kontak" },
 ];
+
+function CatalogSearch({
+  id,
+  className,
+}: {
+  id: string;
+  className?: string;
+}) {
+  return (
+    <form
+      action="/katalog"
+      method="get"
+      role="search"
+      aria-label="Cari produk katalog"
+      className={cn("relative flex min-w-0 flex-1 items-center", className)}
+    >
+      <label htmlFor={id} className="sr-only">
+        Cari layanan cetak atau camilan
+      </label>
+      <Search
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 h-4 w-4 text-ink-400"
+      />
+      <input
+        id={id}
+        type="search"
+        name="q"
+        placeholder="Cari tugas, dokumen, camilan..."
+        className="input h-11 rounded-xl pl-10 pr-12 text-sm"
+      />
+      <button
+        type="submit"
+        aria-label="Cari"
+        className="absolute right-1.5 flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500 text-[#1b2232] transition hover:bg-brand-400"
+      >
+        <Search aria-hidden="true" className="h-4 w-4" />
+      </button>
+    </form>
+  );
+}
 
 export function Header({
   whatsapp,
@@ -75,6 +116,11 @@ export function Header({
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <Logo animated={pathname === "/"} />
 
+          <CatalogSearch
+            id="desktop-product-search"
+            className="hidden max-w-[18rem] 2xl:flex"
+          />
+
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
             {NAV.slice(0, 4).map((item) => (
               <Link
@@ -114,6 +160,15 @@ export function Header({
               href={waLink}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="Chat Warung Faiz via WhatsApp"
+              className="hidden h-10 w-10 items-center justify-center rounded-xl bg-ink-950 text-white transition hover:bg-ink-800 min-[360px]:flex sm:hidden"
+            >
+              <MessageCircle className="h-5 w-5" />
+            </a>
+            <a
+              href={waLink}
+              target="_blank"
+              rel="noopener noreferrer"
               className="btn btn-wa hidden h-9 px-3 text-xs sm:inline-flex"
             >
               <MessageCircle className="h-4 w-4" />
@@ -141,6 +196,10 @@ export function Header({
               {menuOpen ? <X className="h-5 w-5 transition-transform" /> : <Menu className="h-5 w-5 transition-transform" />}
             </button>
           </div>
+        </div>
+
+        <div className="container-page pb-3 2xl:hidden">
+          <CatalogSearch id="mobile-product-search" className="w-full" />
         </div>
 
         {menuOpen && (

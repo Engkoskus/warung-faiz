@@ -12,7 +12,6 @@ import {
   MessageSquareText,
   Settings,
   ShoppingBag,
-  Store,
   Tags,
   Users,
   GraduationCap,
@@ -45,10 +44,13 @@ export function AdminNav({ user }: { user: { name: string; email: string; role: 
       <div className="border-b border-white/10 px-4 py-5">
         <Link href="/admin" className="flex items-center gap-2.5 text-white">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500">
-            <Store className="h-4 w-4" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/icons/icon-192.png" alt="" width={36} height={36} className="h-full w-full rounded-xl" />
           </span>
           <span>
-            <span className="block text-sm font-extrabold tracking-wide">WARUNG FAIZ</span>
+            <span className="block text-sm font-extrabold tracking-wide">
+              WARUNG <span className="font-display italic text-brand-300">FAIZ</span>
+            </span>
             <span className="block text-[0.62rem] font-semibold uppercase tracking-widest text-ink-400">
               Panel Admin
             </span>
@@ -130,9 +132,14 @@ export function AdminMobileNav({ user }: { user?: { name: string; email: string;
       >
         <div className="flex items-center gap-2 px-3 py-2.5">
           {/* Logo kecil */}
-          <Link href="/admin" className="flex items-center gap-2 shrink-0">
+          <Link
+            href="/admin"
+            className="flex items-center gap-2 shrink-0"
+            aria-label="Dashboard admin Warung Faiz"
+          >
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500">
-              <Store className="h-4 w-4 text-white" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icons/icon-192.png" alt="" width={32} height={32} className="h-full w-full rounded-lg" />
             </span>
           </Link>
 
@@ -198,10 +205,13 @@ export function AdminMobileNav({ user }: { user?: { name: string; email: string;
             <div className="sticky top-0 flex items-center justify-between border-b border-white/10 bg-ink-950 px-5 py-4">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-500">
-                  <Store className="h-4 w-4 text-white" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/icons/icon-192.png" alt="" width={32} height={32} className="h-full w-full rounded-lg" />
                 </span>
                 <div>
-                  <p className="text-sm font-extrabold text-white">WARUNG FAIZ</p>
+                  <p className="text-sm font-extrabold text-white">
+                    WARUNG <span className="font-display italic text-brand-300">FAIZ</span>
+                  </p>
                   <p className="text-[0.6rem] font-semibold uppercase tracking-widest text-ink-400">Panel Admin</p>
                 </div>
               </div>

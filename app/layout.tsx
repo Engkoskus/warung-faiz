@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/fraunces";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
@@ -58,7 +57,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#ed5706",
+  themeColor: "#E65100",
 };
 
 export default function RootLayout({

@@ -10,7 +10,6 @@ import {
   PackageCheck,
   Printer,
   ShieldCheck,
-  Sparkles,
   Truck,
 } from "lucide-react";
 import {
@@ -66,34 +65,76 @@ export default async function HomePage() {
   return (
     <div>
       <HeroSection>
-        <div className="container-page relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-20">
+        <div className="container-page relative pt-7 sm:pt-10">
+          <section
+            aria-labelledby="brand-identity-title"
+            className="surface grid gap-4 rounded-[1.75rem] border-brand-100 bg-white/90 p-4 shadow-soft sm:p-5 lg:grid-cols-[1fr_auto] lg:items-center"
+          >
+            <div className="flex min-w-0 items-center gap-3.5 sm:gap-5">
+              <span className="flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full bg-brand-100 p-1 ring-4 ring-brand-50 sm:h-20 sm:w-20">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/icons/icon-192.png"
+                  alt="Maskot Warung Faiz"
+                  width={72}
+                  height={72}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              </span>
+              <div className="min-w-0">
+                <span className="inline-flex rounded-full bg-[#a83b00] px-2.5 py-1 text-[0.58rem] font-extrabold uppercase tracking-wider text-white">
+                  Warung serba bisa
+                </span>
+                <h1
+                  id="brand-identity-title"
+                  className="mt-1 flex flex-wrap items-baseline gap-1.5 text-2xl leading-none sm:text-3xl"
+                >
+                  <span className="font-sans font-extrabold tracking-tight text-ink-950">
+                    WARUNG
+                  </span>
+                  <span className="-rotate-3 font-brand-script text-4xl font-bold leading-none text-brand-500 sm:text-5xl">
+                    FAIZ
+                  </span>
+                </h1>
+                <p className="mt-1.5 flex items-center gap-1.5 text-[0.58rem] font-semibold uppercase tracking-[0.16em] text-ink-600 sm:text-[0.68rem] sm:tracking-[0.2em]">
+                  <span aria-hidden="true" className="text-brand-500">✦</span>
+                  Percetakan & Camilan
+                  <span aria-hidden="true" className="text-brand-500">✦</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="grid gap-2 min-[440px]:grid-cols-2">
+              <Link
+                href="/katalog?jenis=printing"
+                className="btn min-h-11 rounded-xl bg-brand-500 px-4 text-center text-sm font-bold text-[#1b2232] transition hover:bg-brand-400"
+              >
+                <Printer aria-hidden="true" className="h-4 w-4 shrink-0" />
+                Cetak Tugas/Dokumen
+              </Link>
+              <Link
+                href="/katalog?jenis=snack"
+                className="btn btn-outline min-h-11 rounded-xl px-4 text-center text-sm"
+              >
+                <Coffee aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
+                Pesan Camilan Sekolah
+              </Link>
+            </div>
+          </section>
+        </div>
+
+        <div className="container-page relative grid gap-10 py-8 sm:py-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-16">
           <div>
-            <span data-hero-item className="eyebrow">
-              <Sparkles className="h-3.5 w-3.5" /> Warung serba bisa
-            </span>
-            <h1 data-hero-item className="mt-3 max-w-2xl font-display text-4xl font-semibold leading-[1.08] text-ink-950 sm:text-5xl lg:text-6xl">
+            <h2 data-hero-item className="max-w-2xl font-display text-4xl font-semibold leading-[1.08] text-ink-950 sm:text-5xl lg:text-6xl">
               Cetak kebutuhan,{" "}
               <HeroAccentWord>ngemil favorit</HeroAccentWord>, satu
               tempat.
-            </h1>
+            </h2>
             <p data-hero-item className="mt-5 max-w-xl text-sm leading-relaxed text-ink-600 sm:text-base">
               WARUNG FAIZ melayani percetakan rumahan dan camilan pilihan.
               Pesan langsung dari HP, tanpa akun, lalu konfirmasi lewat
               WhatsApp. <strong className="text-ink-800">Pesan Mudah, Belanja Praktis.</strong>
             </p>
-            <div data-hero-item className="mt-7 flex flex-wrap gap-2.5">
-              <Link href="/katalog" className="btn btn-primary btn-lg">
-                Lihat katalog <ArrowRight className="h-4 w-4" />
-              </Link>
-              <a
-                href={waLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline btn-lg"
-              >
-                <MessageCircle className="h-4 w-4 text-wa" /> Chat WhatsApp
-              </a>
-            </div>
             <dl data-hero-item className="mt-8 grid max-w-lg grid-cols-3 gap-3">
               {[
                 ["Tanpa akun", "Langsung pesan"],

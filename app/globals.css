@@ -1,38 +1,40 @@
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Poppins:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system,
+  --font-sans: "Poppins", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
   --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-brand-script: "Caveat", cursive;
 
-  --color-brand-50: #fff7ed;
-  --color-brand-100: #ffedd5;
-  --color-brand-200: #fed7aa;
-  --color-brand-300: #fdba74;
-  --color-brand-400: #fb923c;
-  --color-brand-500: #ed5706;
-  --color-brand-600: #d94d08;
-  --color-brand-700: #af3908;
-  --color-brand-800: #8c300d;
-  --color-brand-900: #692309;
+  --color-brand-50: #fff4eb;
+  --color-brand-100: #ffe8d6;
+  --color-brand-200: #ffd0ad;
+  --color-brand-300: #ffb57d;
+  --color-brand-400: #ff9e53;
+  --color-brand-500: #e65100;
+  --color-brand-600: #c94700;
+  --color-brand-700: #a83b00;
+  --color-brand-800: #7f2d00;
+  --color-brand-900: #5c2100;
 
-  --color-ink-50: #f5f2ee;
-  --color-ink-100: #ebe6df;
-  --color-ink-200: #d1d0d0;
-  --color-ink-300: #b6b5ba;
-  --color-ink-400: #92939c;
-  --color-ink-500: #727581;
-  --color-ink-600: #595e6d;
-  --color-ink-700: #434a5a;
-  --color-ink-800: #2d3547;
-  --color-ink-900: #1d2536;
-  --color-ink-950: #171d2a;
+  --color-ink-50: #f5f4f2;
+  --color-ink-100: #e8e4de;
+  --color-ink-200: #d0cbc3;
+  --color-ink-300: #b4b1b1;
+  --color-ink-400: #8f8e93;
+  --color-ink-500: #6f7078;
+  --color-ink-600: #565b67;
+  --color-ink-700: #3f4757;
+  --color-ink-800: #303949;
+  --color-ink-900: #252e40;
+  --color-ink-950: #1b2232;
 
-  --color-cream: #fff8f1;
+  --color-cream: #faf6f0;
   --color-wa: #128c7e;
 
-  --shadow-soft: 0 18px 50px -24px rgba(23, 29, 42, 0.28);
-  --shadow-card: 0 10px 30px -20px rgba(23, 29, 42, 0.35);
+  --shadow-soft: 0 18px 50px -24px rgba(27, 34, 50, 0.28);
+  --shadow-card: 0 10px 30px -20px rgba(27, 34, 50, 0.35);
 }
 
 :root {
@@ -148,11 +150,11 @@
   }
   .btn-primary {
     background: var(--color-brand-500);
-    color: #fff;
-    box-shadow: 0 10px 24px -12px rgba(249, 115, 22, 0.8);
+    color: #1b2232;
+    box-shadow: 0 10px 24px -12px rgba(230, 81, 0, 0.8);
   }
   .btn-primary:hover {
-    background: var(--color-brand-600);
+    background: var(--color-brand-400);
   }
   .btn-ink {
     background: var(--color-ink-900);
@@ -500,8 +502,8 @@
     --color-brand-50: #2b1d13;
     --color-brand-100: #422816;
     --color-brand-200: #613719;
-    --color-brand-300: #895124;
-    --color-brand-700: #fdba74;
+    --color-brand-300: #ff9e53;
+    --color-brand-700: #ff9e53;
     --color-brand-800: #fed7aa;
     --color-brand-900: #ffedd5;
 
