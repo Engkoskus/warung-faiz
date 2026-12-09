@@ -64,6 +64,23 @@ export default async function HomePage() {
 
   return (
     <div>
+      <section className="container-page pt-5 sm:pt-7">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Link href="/mitra-guru" className="rounded-2xl border border-brand-200 bg-brand-50 p-5 transition hover:border-brand-400">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-brand-700">Untuk pendidik</span>
+            <h2 className="mt-1 text-lg font-extrabold text-ink-950">Program Mitra Guru</h2>
+            <p className="mt-1 text-sm text-ink-600">Daftar dan kelola pesanan cetak pembelajaran.</p>
+            <span className="btn btn-primary btn-sm mt-3">Daftar Mitra Guru</span>
+          </Link>
+          <Link href="/cetak-siswa" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 transition hover:border-amber-400">
+            <span className="text-xs font-extrabold uppercase tracking-wide text-amber-700">Untuk pelajar</span>
+            <h2 className="mt-1 text-lg font-extrabold text-ink-950">Cetak Khusus Siswa</h2>
+            <p className="mt-1 text-sm text-ink-600">Hitung estimasi dan pesan cetak dari HP.</p>
+            <span className="btn btn-outline btn-sm mt-3">Pesan Cetak Sekarang</span>
+          </Link>
+        </div>
+      </section>
+
       <HeroSection>
         <div className="container-page relative pt-7 sm:pt-10">
           <section
@@ -117,11 +134,22 @@ export default async function HomePage() {
                 className="btn btn-outline min-h-11 rounded-xl px-4 text-center text-sm"
               >
                 <Coffee aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-600" />
-                Pesan Camilan Sekolah
+                Pesan Camilan
               </Link>
             </div>
           </section>
         </div>
+
+        {settings.promoBannerActive && (
+          <PromoBanner
+            messages={(settings.promoBannerMessages ?? "")
+              .split(/\r?\n/)
+              .map((message) => message.trim())
+              .filter(Boolean)
+              .slice(0, 5)}
+            link={settings.promoBannerLink}
+          />
+        )}
 
         <div className="container-page relative grid gap-10 py-8 sm:py-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:py-16">
           <div>
@@ -170,17 +198,6 @@ export default async function HomePage() {
           </div>
         </div>
       </HeroSection>
-
-      {settings.promoBannerActive && (
-        <PromoBanner
-          messages={(settings.promoBannerMessages ?? "")
-            .split(/\r?\n/)
-            .map((message) => message.trim())
-            .filter(Boolean)
-            .slice(0, 5)}
-          link={settings.promoBannerLink}
-        />
-      )}
 
       <section className="container-page py-10 sm:py-14">
         <ContentBlock className="flex flex-wrap items-end justify-between gap-3">
@@ -263,23 +280,6 @@ export default async function HomePage() {
             </Link>
           ))}
         </ContentBlock>
-      </section>
-
-      <section className="container-page pb-10">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Link href="/mitra-guru" className="rounded-2xl border border-brand-200 bg-brand-50 p-5 transition hover:border-brand-400">
-            <span className="text-xs font-extrabold uppercase tracking-wide text-brand-700">Untuk pendidik</span>
-            <h2 className="mt-1 text-lg font-extrabold text-ink-950">Program Mitra Guru</h2>
-            <p className="mt-1 text-sm text-ink-600">Daftar dan kelola pesanan cetak pembelajaran.</p>
-            <span className="btn btn-primary btn-sm mt-3">Daftar Mitra Guru</span>
-          </Link>
-          <Link href="/cetak-siswa" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 transition hover:border-amber-400">
-            <span className="text-xs font-extrabold uppercase tracking-wide text-amber-700">Untuk pelajar</span>
-            <h2 className="mt-1 text-lg font-extrabold text-ink-950">Cetak Khusus Siswa</h2>
-            <p className="mt-1 text-sm text-ink-600">Hitung estimasi dan pesan cetak dari HP.</p>
-            <span className="btn btn-outline btn-sm mt-3">Pesan Cetak Sekarang</span>
-          </Link>
-        </div>
       </section>
 
       {highlights.length > 0 && (
