@@ -22,11 +22,18 @@ function lineKey(line: Omit<CartLine, "key">): string {
         .map(([key, value]) => `${key}=${value}`)
         .join("&")
     : "";
+  const customization = line.customization
+    ? Object.entries(line.customization)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, value]) => `${key}=${value}`)
+        .join("&")
+    : "";
   return [
     line.productId,
     line.variantId ?? "",
     line.uploadId ?? "",
     spec,
+    customization,
     line.note ?? "",
   ].join("::");
 }
@@ -38,11 +45,25 @@ function isValidLine(value: unknown): value is CartLine {
     line.productId &&
       line.name &&
       line.slug &&
-      (line.kind === "printing" || line.kind === "snack") &&
+      (line.kind === "printing" ||
+        line.kind === "snack" ||
+        line.kind === "digital_invitation") &&
       Number.isFinite(line.unitPrice) &&
       Number.isInteger(line.quantity) &&
       Number(line.quantity) > 0 &&
-      typeof line.key === "string"
+      typeof line.key === "string" &&
+      (!line.customization ||
+        (typeof line.customization === "object" &&
+          !Array.isArray(line.customization) &&
+          Object.values(line.customization).every(
+            (answer) => typeof answer === "string"
+          ))) &&
+      (!line.customizationLabels ||
+        (typeof line.customizationLabels === "object" &&
+          !Array.isArray(line.customizationLabels) &&
+          Object.values(line.customizationLabels).every(
+            (label) => typeof label === "string"
+          )))
   );
 }
 
@@ -112,6 +133,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       setItems((current) => {
         const existing = current.find((line) => line.key === key);
         if (existing) {
+          if (item.kind === "digital_invitation") {
+            showToast("Data undangan ini sudah ada di keranjang.", "info");
+            return current;
+          }
           const nextQty = Math.min(
             existing.quantity + item.quantity,
             item.stock,
@@ -129,7 +154,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         showToast(`${item.name} masuk keranjang.`);
         return [
           ...current,
-          { ...item, key, quantity: Math.min(item.quantity, item.stock, 99) },
+          {
+            ...item,
+            key,
+            quantity:
+              item.kind === "digital_invitation"
+                ? 1
+                : Math.min(item.quantity, item.stock, 99),
+          },
         ];
       });
     },
@@ -148,6 +180,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setItems((current) =>
       current.map((line) => {
         if (line.key !== key) return line;
+        if (line.kind === "digital_invitation") return { ...line, quantity: 1 };
         const next = Math.max(1, Math.min(Math.floor(quantity), line.stock, 99));
         return { ...line, quantity: next };
       })

@@ -8,6 +8,10 @@ import {
   settingsSchema,
   teacherRegistrationSchema,
 } from "@/lib/validation";
+import {
+  digitalInvitationConfigSchema,
+  invitationResponsesSchema,
+} from "@/lib/invitations/schema";
 
 const baseCheckout = {
   name: "Faiz",
@@ -28,6 +32,13 @@ const baseSettings = {
 test("checkout valid untuk pickup tanpa file", () => {
   const result = checkoutSchema.safeParse(baseCheckout);
   assert.equal(result.success, true);
+});
+
+test("checkout menerima QRIS dan Virtual Account", () => {
+  for (const paymentMethod of ["qris", "va"] as const) {
+    const result = checkoutSchema.safeParse({ ...baseCheckout, paymentMethod });
+    assert.equal(result.success, true);
+  }
 });
 
 test("checkout mewajibkan nomor pesanan lama untuk menukar poin", () => {
@@ -348,4 +359,100 @@ test("promo persentase tidak boleh melebihi 100 persen", () => {
     isActive: true,
   });
   assert.equal(result.success, false);
+});
+
+test("konfigurasi undangan digital menerima demo HTTP(S) dan menolak ID kolom duplikat", () => {
+  const field = {
+    key: "nama_mempelai",
+    label: "Nama mempelai",
+    type: "text" as const,
+    required: true,
+  };
+  assert.equal(
+    digitalInvitationConfigSchema.safeParse({
+      demoUrl: "https://contoh.test/demo",
+      fields: [field],
+    }).success,
+    true
+  );
+  assert.equal(
+    digitalInvitationConfigSchema.safeParse({
+      demoUrl: "javascript:alert(1)",
+      fields: [field],
+    }).success,
+    false
+  );
+  assert.equal(
+    digitalInvitationConfigSchema.safeParse({
+      demoUrl: "https://contoh.test/demo",
+      fields: [field, { ...field, label: "Nama lain" }],
+    }).success,
+    false
+  );
+});
+
+test("jawaban form undangan mewajibkan field dan memvalidasi format", () => {
+  const responses = invitationResponsesSchema([
+    {
+      key: "nama",
+      label: "Nama",
+      type: "text",
+      required: true,
+    },
+    {
+      key: "email",
+      label: "Email",
+      type: "email",
+      required: false,
+    },
+    {
+      key: "tanggal",
+      label: "Tanggal acara",
+      type: "date",
+      required: false,
+    },
+  ]);
+  assert.equal(responses.safeParse({ nama: "Ayu" }).success, true);
+  assert.equal(responses.safeParse({ nama: "" }).success, false);
+  assert.equal(
+    responses.safeParse({ nama: "Ayu", email: "bukan-email" }).success,
+    false
+  );
+  assert.equal(
+    responses.safeParse({ nama: "Ayu", tanggal: "2026-02-31" }).success,
+    false
+  );
+  assert.equal(responses.safeParse({ nama: "Ayu", lainnya: "data" }).success, false);
+});
+
+test("produk undangan digital wajib mempunyai demo dan skema form", () => {
+  const product = {
+    name: "Undangan digital",
+    slug: "undangan-digital",
+    description: "Undangan digital dengan tautan demo dan form biodata pemesan.",
+    kind: "digital_invitation",
+    categoryId: "cat-undangan",
+    price: 50000,
+    metadata: {
+      digitalInvitation: {
+        demoUrl: "https://contoh.test/demo",
+        fields: [
+          {
+            key: "nama",
+            label: "Nama pemesan",
+            type: "text",
+            required: true,
+          },
+        ],
+      },
+    },
+  };
+  assert.equal(productSchema.safeParse(product).success, true);
+  assert.equal(
+    productSchema.safeParse({
+      ...product,
+      metadata: {},
+    }).success,
+    false
+  );
 });

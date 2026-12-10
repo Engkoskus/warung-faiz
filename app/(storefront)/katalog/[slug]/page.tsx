@@ -8,6 +8,8 @@ import {
   type PrintingOptions,
 } from "@/components/storefront/product-detail";
 import { ProductCard } from "@/components/storefront/product-card";
+import { digitalInvitationConfigSchema } from "@/lib/invitations/schema";
+import { PRODUCT_KIND_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -61,6 +63,12 @@ export default async function ProductPage({
   const related = (await getProducts({ kind: product.kind, limit: 5 }))
     .filter((item) => item.id !== product.id)
     .slice(0, 4);
+  const invitationConfig =
+    product.kind === "digital_invitation"
+      ? digitalInvitationConfigSchema.safeParse(
+          product.metadata.digitalInvitation
+        )
+      : null;
 
   return (
     <div className="container-page py-6 sm:py-10">
@@ -73,7 +81,7 @@ export default async function ProductPage({
           href={`/katalog?jenis=${product.kind}`}
           className="hover:text-brand-700"
         >
-          {product.kind === "printing" ? "Percetakan" : "Camilan"}
+          {PRODUCT_KIND_LABEL[product.kind]}
         </Link>
         <ChevronRight className="h-3 w-3" />
         <span className="text-ink-700">{product.name}</span>
@@ -83,15 +91,25 @@ export default async function ProductPage({
         <ProductDetailClient
           product={product}
           printingOptions={printingOptionsFor(product.metadata)}
+          invitationConfig={
+            invitationConfig?.success ? invitationConfig.data : undefined
+          }
         />
       </div>
 
       <div className="mt-6 grid gap-2 sm:grid-cols-3">
-        {[
+        {(product.kind === "digital_invitation"
+          ? [
+              ["Pesanan tercatat", "Disimpan sebelum WhatsApp dibuka", ShieldCheck],
+              ["Isi biodata", "Diteruskan ke admin untuk diproses", ShieldCheck],
+              ["Konfirmasi admin", "Status awal menunggu konfirmasi", ShieldCheck],
+            ]
+          : [
           ["Pesanan tercatat", "Disimpan sebelum WhatsApp dibuka", ShieldCheck],
           ["Ambil atau kirim", "Ongkir dikonfirmasi sesuai lokasi", Truck],
           ["Konfirmasi admin", "Status awal menunggu konfirmasi", ShieldCheck],
-        ].map(([title, sub, Icon]) => {
+            ]
+        ).map(([title, sub, Icon]) => {
           const ItemIcon = Icon as typeof ShieldCheck;
           return (
             <div key={String(title)} className="flex items-start gap-2.5 rounded-xl border border-ink-100 bg-white p-3">
@@ -109,7 +127,7 @@ export default async function ProductPage({
         <section className="mt-10">
           <div className="flex items-end justify-between gap-3">
             <h2 className="text-xl font-extrabold text-ink-950">
-              Produk {product.kind === "printing" ? "percetakan" : "camilan"} lainnya
+              Produk {PRODUCT_KIND_LABEL[product.kind].toLowerCase()} lainnya
             </h2>
             <Link href={`/katalog?jenis=${product.kind}`} className="text-xs font-bold text-brand-700 hover:underline">
               Lihat semua

@@ -102,6 +102,16 @@ export default async function AdminOrderDetailPage({
                       {" "}full {item.printingSpec.analysis.fullColorPages}
                     </p>
                   )}
+                  {item.customization.length > 0 && (
+                    <dl className="mt-1 space-y-1 rounded-lg bg-violet-50 p-2 text-[0.68rem] text-violet-950">
+                      {item.customization.map((answer) => (
+                        <div key={answer.key} className="break-words">
+                          <dt className="font-bold">{answer.label}</dt>
+                          <dd>{answer.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                   {item.note && <p className="mt-1 text-[0.68rem] italic text-ink-500">{item.note}</p>}
                   {item.uploadedFileId && (
                     <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -158,6 +168,18 @@ export default async function AdminOrderDetailPage({
                             {" "}sedang {item.printingSpec.analysis.mediumColorPages},
                             {" "}full {item.printingSpec.analysis.fullColorPages}
                           </p>
+                        )}
+                        {item.customization.length > 0 && (
+                          <dl className="mt-1 space-y-0.5 rounded-lg bg-violet-50 p-2 text-[0.65rem] text-violet-950">
+                            {item.customization.map((answer) => (
+                              <div key={answer.key} className="break-words">
+                                <dt className="inline font-bold">
+                                  {answer.label}:{" "}
+                                </dt>
+                                <dd className="inline">{answer.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
                         )}
                         {item.note && <p className="mt-0.5 text-[0.62rem] italic text-ink-400">{item.note}</p>}
                         {item.uploadedFileId && (
@@ -305,6 +327,7 @@ export default async function AdminOrderDetailPage({
                   <option value="cash">Tunai</option>
                   <option value="transfer">Transfer</option>
                   <option value="qris">QRIS</option>
+                  <option value="va">Virtual Account</option>
                 </select>
                 <select name="status" defaultValue="verified" className="admin-input">
                   <option value="pending">Pending</option>

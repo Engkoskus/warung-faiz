@@ -68,3 +68,23 @@ test("pesan WhatsApp memuat nomor pesanan, item, dan total", () => {
   assert.match(message, /Tautan konfirmasi admin: https:\/\/example\.com\/admin\/pesanan\/o1/);
   assert.match(message, /Mohon konfirmasi pesanan saya\./);
 });
+
+test("pesan WhatsApp memberi tahu admin bahwa biodata undangan ada di detail pesanan", () => {
+  const customizedOrder = {
+    ...order,
+    items: [
+      {
+        ...order.items[0],
+        customization: [
+          { key: "nama", label: "Nama mempelai", value: "Ayu & Bima" },
+        ],
+      },
+    ],
+  };
+  const message = buildOrderWhatsAppMessage(
+    customizedOrder,
+    { storeName: "WARUNG FAIZ", whatsapp: "6282129960218" },
+    "https://example.com/pesanan/WF-261202-TEST?token=abc"
+  );
+  assert.match(message, /Data undangan: lihat detail pesanan/);
+});

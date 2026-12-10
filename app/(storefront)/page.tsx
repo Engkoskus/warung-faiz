@@ -5,6 +5,7 @@ import {
   BadgeCheck,
   ClipboardList,
   Coffee,
+  Mail,
   MapPin,
   MessageCircle,
   PackageCheck,
@@ -48,12 +49,17 @@ export default async function HomePage() {
     getHomeProducts(),
     getStoreSettings(),
   ]);
-  const { featured, printing, snacks } = homeProducts;
+  const { featured, printing, snacks, invitations } = homeProducts;
 
   const highlights =
     featured.length >= 4
       ? featured.slice(0, 8)
-      : [...featured, ...[...printing, ...snacks].filter((p) => !featured.some((f) => f.id === p.id))].slice(0, 8);
+      : [
+          ...featured,
+          ...[...printing, ...snacks, ...invitations].filter(
+            (p) => !featured.some((f) => f.id === p.id)
+          ),
+        ].slice(0, 8);
 
   const printingCategories = categories.filter((c) => c.kind === "printing");
   const snackCategories = categories.filter((c) => c.kind === "snack");
@@ -212,7 +218,7 @@ export default async function HomePage() {
           </Link>
         </ContentBlock>
 
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
           <FeatureTile>
             <Link
               href="/katalog?jenis=printing"
@@ -226,6 +232,20 @@ export default async function HomePage() {
                 <p className="text-[0.68rem] text-brand-700">
                   {printingCategories.length} kategori layanan
                 </p>
+              </div>
+            </Link>
+          </FeatureTile>
+          <FeatureTile>
+            <Link
+              href="/katalog?jenis=digital_invitation"
+              className="group flex h-full items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 p-4 transition hover:border-violet-400"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-600 text-white">
+                <Mail className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="text-sm font-extrabold text-violet-950">Undangan digital</p>
+                <p className="text-[0.68rem] text-violet-700">Lihat demo & pesan</p>
               </div>
             </Link>
           </FeatureTile>
@@ -329,7 +349,7 @@ export default async function HomePage() {
       </StepsSection>
 
       <section className="container-page py-10 sm:py-14">
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-3">
           <ContentBlock className="surface overflow-hidden">
             <div className="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
               <Printer className="h-4 w-4 text-brand-600" />
@@ -344,6 +364,32 @@ export default async function HomePage() {
                   <Link href={`/katalog/${product.slug}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-brand-50">
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
                       <Printer className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-ink-800">{product.name}</span>
+                      <span className="block text-[0.65rem] text-ink-400">{product.categoryName}</span>
+                    </span>
+                    <span className="text-xs font-extrabold text-ink-700">{formatIDR(product.price)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </ContentBlock>
+
+          <ContentBlock className="surface overflow-hidden">
+            <div className="flex items-center gap-2 border-b border-ink-100 px-4 py-3">
+              <Mail className="h-4 w-4 text-violet-600" />
+              <h2 className="text-sm font-extrabold text-ink-900">Undangan digital</h2>
+              <Link href="/katalog?jenis=digital_invitation" className="ml-auto text-[0.65rem] font-bold text-brand-700 hover:underline">
+                Semua
+              </Link>
+            </div>
+            <ul className="divide-y divide-ink-50">
+              {invitations.map((product) => (
+                <li key={product.id}>
+                  <Link href={`/katalog/${product.slug}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-violet-50">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600">
+                      <Mail className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-bold text-ink-800">{product.name}</span>

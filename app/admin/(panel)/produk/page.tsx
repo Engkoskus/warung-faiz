@@ -63,6 +63,7 @@ export default async function AdminProductsPage({
           <option value="">Semua jenis</option>
           <option value="printing">Percetakan</option>
           <option value="snack">Camilan</option>
+          <option value="digital_invitation">Undangan digital</option>
         </select>
         <button type="submit" className="btn btn-primary btn-sm">Filter</button>
       </form>
@@ -90,9 +91,13 @@ export default async function AdminProductsPage({
                   <span className={`chip ${product.isActive ? "chip-green" : "chip-navy"}`}>
                     {product.isActive ? "Aktif" : "Nonaktif"}
                   </span>
-                  <span className={`chip ${stock <= 0 ? "chip-red" : stock <= 10 ? "chip-amber" : "chip-green"}`}>
-                    Stok {stock}
-                  </span>
+                  {product.kind === "digital_invitation" ? (
+                    <span className="chip chip-green">Digital · tersedia</span>
+                  ) : (
+                    <span className={`chip ${stock <= 0 ? "chip-red" : stock <= 10 ? "chip-amber" : "chip-green"}`}>
+                      Stok {stock}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="shrink-0 flex flex-col gap-1 items-end">
@@ -161,9 +166,13 @@ export default async function AdminProductsPage({
                     <td className="text-ink-600">{product.categoryName ?? "—"}</td>
                     <td className="font-semibold text-ink-800">{formatIDR(product.price)}</td>
                     <td>
-                      <span className={`chip ${stock <= 0 ? "chip-red" : stock <= 10 ? "chip-amber" : "chip-green"}`}>
-                        {stock} {product.unit}
-                      </span>
+                      {product.kind === "digital_invitation" ? (
+                        <span className="chip chip-green">Digital · tersedia</span>
+                      ) : (
+                        <span className={`chip ${stock <= 0 ? "chip-red" : stock <= 10 ? "chip-amber" : "chip-green"}`}>
+                          {stock} {product.unit}
+                        </span>
+                      )}
                     </td>
                     <td>
                       <span className={`chip ${product.isActive ? "chip-green" : "chip-navy"}`}>

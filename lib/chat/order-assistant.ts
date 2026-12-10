@@ -1,4 +1,4 @@
-import type { Product, StoreSettings } from "@/lib/types";
+import type { Product, ProductKind, StoreSettings } from "@/lib/types";
 import { formatIDR } from "@/lib/utils";
 
 export interface ChatAction {
@@ -13,7 +13,7 @@ export interface ChatProduct {
   slug: string;
   name: string;
   description: string;
-  kind: "printing" | "snack";
+  kind: ProductKind;
   categoryName?: string;
   price: number;
   unit: string;
@@ -50,7 +50,9 @@ function extractQuantity(message: string): number {
 }
 
 export function toChatProduct(product: Product): ChatProduct {
-  const stock = product.variants.length
+  const stock = product.kind === "digital_invitation"
+    ? 1
+    : product.variants.length
     ? product.variants.filter((variant) => variant.isActive).reduce((sum, variant) => sum + variant.stock, 0)
     : product.stock;
 
@@ -85,7 +87,9 @@ export function findProductMatches(
   if (!search) return [];
 
   return products
-    .filter((product) => product.isActive)
+    .filter(
+      (product) => product.isActive && product.kind !== "digital_invitation"
+    )
     .map((product) => {
       const name = normalize(product.name);
       const category = normalize(product.categoryName ?? "");

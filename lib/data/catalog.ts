@@ -74,6 +74,7 @@ function productFromRow(row: Row, variants: ProductVariant[] = []): Product {
 }
 
 export function totalStock(product: Product): number {
+  if (product.kind === "digital_invitation") return 1;
   if (product.variants.length > 0) {
     return product.variants
       .filter((variant) => variant.isActive)
@@ -212,6 +213,7 @@ export async function getHomeProducts(): Promise<{
   featured: Product[];
   printing: Product[];
   snacks: Product[];
+  invitations: Product[];
 }> {
   const sql = await getSql();
   const rows = await sql.query<Row & { section: string; position: number }>(
@@ -231,6 +233,12 @@ export async function getHomeProducts(): Promise<{
        (select p.id, 'snacks'::text as section, row_number() over (order by p.is_featured desc, p.created_at desc) as position
         from products p
         where p.is_active = true and p.kind = 'snack'
+        order by p.is_featured desc, p.created_at desc
+        limit 4)
+       union all
+       (select p.id, 'invitations'::text as section, row_number() over (order by p.is_featured desc, p.created_at desc) as position
+        from products p
+        where p.is_active = true and p.kind = 'digital_invitation'
         order by p.is_featured desc, p.created_at desc
         limit 4)
      )
@@ -254,6 +262,7 @@ export async function getHomeProducts(): Promise<{
     featured: bySection("featured"),
     printing: bySection("printing"),
     snacks: bySection("snacks"),
+    invitations: bySection("invitations"),
   };
 }
 

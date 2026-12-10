@@ -54,7 +54,11 @@ export default async function CatalogPage({
   const raw = await searchParams;
   const kindParam = one(raw.jenis);
   const kind: ProductKind | undefined =
-    kindParam === "printing" || kindParam === "snack" ? kindParam : undefined;
+    kindParam === "printing" ||
+    kindParam === "snack" ||
+    kindParam === "digital_invitation"
+      ? kindParam
+      : undefined;
   const categorySlug = one(raw.kategori) || undefined;
   const search = one(raw.q).trim();
   const sortParam = one(raw.urut);
@@ -87,8 +91,8 @@ export default async function CatalogPage({
             Katalog WARUNG FAIZ
           </h1>
           <p className="mt-1.5 max-w-2xl text-sm text-ink-500">
-            Pilih layanan percetakan atau camilan. Semua pesanan dikonfirmasi
-            admin melalui WhatsApp.
+            Pilih percetakan, camilan, atau undangan digital. Semua pesanan
+            dikonfirmasi admin melalui WhatsApp.
           </p>
         </div>
         <p className="chip chip-navy">{products.length} produk</p>
@@ -99,6 +103,7 @@ export default async function CatalogPage({
           ["", "Semua"],
           ["printing", "Percetakan"],
           ["snack", "Camilan"],
+          ["digital_invitation", "Undangan digital"],
         ].map(([value, label]) => (
           <Link
             key={label}

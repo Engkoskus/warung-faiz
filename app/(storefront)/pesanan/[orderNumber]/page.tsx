@@ -67,6 +67,9 @@ export default async function OrderDetailPage({
 
   const settings = await getStoreSettings();
   const items = order.items ?? [];
+  const gatewayPayment = (order.payments ?? []).find(
+    (payment) => payment.status === "pending" && payment.gatewayRedirectUrl
+  );
   const message = buildOrderWhatsAppMessage({ ...order, items }, settings);
   const waUrl = buildWhatsAppLink(settings.whatsapp, message);
   const fileQuery = `order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(token)}`;
@@ -169,6 +172,18 @@ export default async function OrderDetailPage({
                         {item.variantName ? ` · ${item.variantName}` : ""}
                       </p>
                       {spec && <p className="mt-0.5 text-[0.65rem] text-ink-500">{spec}</p>}
+                      {item.customization.length > 0 && (
+                        <dl className="mt-1 space-y-0.5 rounded-lg bg-violet-50 px-2 py-1.5 text-[0.65rem] text-violet-900">
+                          {item.customization.map((answer) => (
+                            <div key={answer.key} className="break-words">
+                              <dt className="inline font-bold">
+                                {answer.label}:{" "}
+                              </dt>
+                              <dd className="inline">{answer.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
                       {item.printingSpec?.analysis && (
                         <p className="mt-0.5 text-[0.62rem] text-ink-400">
                           Estimasi {item.printingSpec.analysis.pageCount} halaman:
@@ -287,6 +302,14 @@ export default async function OrderDetailPage({
                       Terverifikasi: {formatIDR(order.paidAmount)}
                     </p>
                   ) : null}
+                  {gatewayPayment?.gatewayRedirectUrl && (
+                    <a
+                      href={gatewayPayment.gatewayRedirectUrl}
+                      className="btn btn-primary mt-2 w-full"
+                    >
+                      Lanjutkan pembayaran
+                    </a>
+                  )}
                 </div>
               </div>
               {order.notes && (

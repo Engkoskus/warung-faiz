@@ -3,6 +3,7 @@ import { ArrowUpRight, PackageX } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { displayPrice, totalStock } from "@/lib/data/catalog";
 import { formatIDR, safeImageUrl } from "@/lib/utils";
+import { PRODUCT_KIND_LABEL } from "@/lib/constants";
 
 export function ProductCard({ product }: { product: Product }) {
   const stock = totalStock(product);
@@ -34,7 +35,7 @@ export function ProductCard({ product }: { product: Product }) {
         )}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <span className="chip bg-white/95 text-ink-700 shadow-sm">
-            {product.kind === "printing" ? "Percetakan" : "Camilan"}
+            {PRODUCT_KIND_LABEL[product.kind]}
           </span>
           {discount > 0 && (
             <span className="chip chip-red shadow-sm">-{discount}%</span>

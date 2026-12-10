@@ -581,6 +581,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   });
   const lowStock: DashboardData["lowStock"] = [];
   for (const product of allProducts) {
+    if (product.kind === "digital_invitation") continue;
     if (product.variants.length > 0) {
       for (const variant of product.variants) {
         if (variant.isActive && variant.stock <= 5) {
@@ -876,6 +877,7 @@ export async function getReportData(
   };
   const stockRecap: StockRecap[] = products.flatMap(
     (product): StockRecap[] => {
+      if (product.kind === "digital_invitation") return [];
       if (product.variants.length > 0) {
         return product.variants.map((variant) => ({
           name: product.name,
@@ -916,7 +918,7 @@ export async function getReportData(
       0,
       toInt(itemSummary[0]?.revenue) - toInt(payments[0]?.verified)
     ),
-    byKind: (["printing", "snack"] as ProductKind[]).map((kind) => ({
+    byKind: (["printing", "snack", "digital_invitation"] as ProductKind[]).map((kind) => ({
       kind,
       revenue: toInt(byKindMap.get(kind)?.revenue),
       cogs: toInt(byKindMap.get(kind)?.cogs),

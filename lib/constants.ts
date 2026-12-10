@@ -38,6 +38,14 @@ export const SNACK_STATUSES: OrderStatus[] = [
   "DIBATALKAN",
 ];
 
+export const DIGITAL_INVITATION_STATUSES: OrderStatus[] = [
+  "MENUNGGU_KONFIRMASI",
+  "MENUNGGU_PERSETUJUAN_DESAIN",
+  "MENUNGGU_PEMBAYARAN",
+  "SELESAI",
+  "DIBATALKAN",
+];
+
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   MENUNGGU_KONFIRMASI: "Menunggu konfirmasi",
   MENUNGGU_FILE: "Menunggu file",
@@ -89,6 +97,7 @@ export const PAYMENT_RECORD_STATUS_LABEL = {
 export const PAYMENT_METHOD_LABEL = {
   transfer: "Transfer bank",
   qris: "QRIS",
+  va: "Virtual Account",
   cash: "Tunai saat pengambilan",
 } as const;
 
@@ -100,6 +109,7 @@ export const SHIPPING_METHOD_LABEL = {
 export const PRODUCT_KIND_LABEL: Record<ProductKind, string> = {
   printing: "Percetakan",
   snack: "Camilan",
+  digital_invitation: "Undangan digital",
 };
 
 export const DESIGN_STATUS_LABEL: Record<DesignStatus, string> = {
@@ -118,7 +128,14 @@ export const PRICE_STATUS_LABEL: Record<PriceStatus, string> = {
 export function allowedStatusesFor(orderType: OrderType): OrderStatus[] {
   if (orderType === "printing") return PRINTING_STATUSES;
   if (orderType === "snack") return SNACK_STATUSES;
-  return Array.from(new Set([...PRINTING_STATUSES, ...SNACK_STATUSES]));
+  if (orderType === "digital_invitation") return DIGITAL_INVITATION_STATUSES;
+  return Array.from(
+    new Set([
+      ...PRINTING_STATUSES,
+      ...SNACK_STATUSES,
+      ...DIGITAL_INVITATION_STATUSES,
+    ])
+  );
 }
 
 export function isFinalStatus(status: OrderStatus): boolean {

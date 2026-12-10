@@ -133,11 +133,21 @@ export async function saveProductFormAction(formData: FormData): Promise<void> {
     errorRedirect(back, "Format varian tidak valid.");
   }
 
+  let invitationFields: unknown = [];
+  try {
+    invitationFields = JSON.parse(
+      str(formData, "invitationFieldsJson") || "[]"
+    );
+  } catch {
+    errorRedirect(back, "Format kolom biodata undangan tidak valid.");
+  }
+  const kind = str(formData, "kind");
+
   const parsed = productSchema.safeParse({
     name: str(formData, "name"),
     slug: str(formData, "slug"),
     description: str(formData, "description"),
-    kind: str(formData, "kind"),
+    kind,
     categoryId: str(formData, "categoryId"),
     price: num(formData, "price"),
     compareAtPrice: optionalNumber(formData, "compareAtPrice"),
@@ -149,6 +159,15 @@ export async function saveProductFormAction(formData: FormData): Promise<void> {
     minOrder: num(formData, "minOrder", 1),
     isActive: bool(formData, "isActive"),
     isFeatured: bool(formData, "isFeatured"),
+    metadata:
+      kind === "digital_invitation"
+        ? {
+            digitalInvitation: {
+              demoUrl: str(formData, "invitationDemoUrl"),
+              fields: invitationFields,
+            },
+          }
+        : undefined,
     variants,
   });
   if (!parsed.success) {
@@ -279,7 +298,7 @@ export async function addPaymentAction(formData: FormData): Promise<void> {
       orderId,
       {
         amount: num(formData, "amount"),
-        method: str(formData, "method") as "transfer" | "qris" | "cash",
+        method: str(formData, "method") as "transfer" | "qris" | "va" | "cash",
         status: str(formData, "status") as "pending" | "verified" | "rejected" | "refunded",
         reference: str(formData, "reference") || undefined,
         notes: str(formData, "notes") || undefined,

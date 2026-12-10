@@ -4,6 +4,7 @@ import { listOrders } from "@/lib/data/orders";
 import { ORDER_STATUS_LABEL } from "@/lib/constants";
 import { formatDateTime, formatIDR } from "@/lib/utils";
 import { Banner, PageHeader, StatusBadge } from "@/components/admin/ui";
+import { PRODUCT_KIND_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pesanan" };
@@ -80,6 +81,7 @@ export default async function AdminOrdersPage({
           <option value="">Semua jenis</option>
           <option value="printing">Percetakan</option>
           <option value="snack">Camilan</option>
+          <option value="digital_invitation">Undangan digital</option>
           <option value="mixed">Campuran</option>
         </select>
         <select name="segment" defaultValue={segment} className="admin-input">
@@ -113,7 +115,11 @@ export default async function AdminOrdersPage({
               <div className="mt-0.5 flex items-center gap-2 text-[0.65rem] text-ink-400">
                 <span>{formatDateTime(order.createdAt)}</span>
                 <span>·</span>
-                <span>{order.orderType === "printing" ? "Cetak" : order.orderType === "snack" ? "Camilan" : "Campuran"}</span>
+                <span>
+                  {order.orderType === "mixed"
+                    ? "Campuran"
+                    : PRODUCT_KIND_LABEL[order.orderType]}
+                </span>
               </div>
             </div>
             <div className="shrink-0 text-right">
@@ -154,7 +160,9 @@ export default async function AdminOrdersPage({
                   </td>
                   <td>
                     <span className="chip chip-navy">
-                      {order.orderType === "printing" ? "Cetak" : order.orderType === "snack" ? "Camilan" : "Campuran"}
+                      {order.orderType === "mixed"
+                        ? "Campuran"
+                        : PRODUCT_KIND_LABEL[order.orderType]}
                     </span>
                   </td>
                   <td><StatusBadge status={order.status} /></td>

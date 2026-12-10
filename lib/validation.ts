@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidHttpUrl, normalizeWhatsapp } from "@/lib/utils";
+import { digitalInvitationConfigSchema } from "@/lib/invitations/schema";
 
 const phoneSchema = z
   .string()
@@ -53,6 +54,7 @@ export const checkoutItemSchema = z.object({
   printingSpec: printingSpecSchema.nullable().optional(),
   printAnalysis: printAnalysisSchema.optional(),
   uploadId: z.string().trim().max(80).nullable().optional(),
+  customization: z.record(z.string(), z.string().max(500)).optional(),
 });
 
 export const checkoutSchema = z
@@ -60,7 +62,7 @@ export const checkoutSchema = z
     name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(80),
     whatsapp: phoneSchema,
     shippingMethod: z.enum(["pickup", "delivery"]),
-    paymentMethod: z.enum(["transfer", "qris", "cash"]),
+    paymentMethod: z.enum(["transfer", "qris", "va", "cash"]),
     address: z.string().trim().max(400).nullable().optional(),
     notes: z.string().trim().max(500).nullable().optional(),
     pointsToRedeem: z.number().int().min(0).max(10_000_000).default(0),
@@ -274,7 +276,7 @@ export const orderNoteSchema = z.object({
 
 export const paymentSchema = z.object({
   amount: z.coerce.number().int().min(1, "Nominal harus lebih dari 0."),
-  method: z.enum(["transfer", "qris", "cash"]),
+  method: z.enum(["transfer", "qris", "va", "cash"]),
   status: z.enum(["pending", "verified", "rejected", "refunded"]).default("pending"),
   reference: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(500).optional(),
@@ -297,7 +299,7 @@ export const categorySchema = z.object({
     .max(80)
     .regex(/^[a-z0-9-]+$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung."),
   description: z.string().trim().max(300).optional(),
-  kind: z.enum(["printing", "snack"]),
+  kind: z.enum(["printing", "snack", "digital_invitation"]),
   icon: z.string().trim().max(40).optional(),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
   isActive: z.boolean().default(true),
@@ -323,7 +325,7 @@ export const productSchema = z.object({
     .max(100)
     .regex(/^[a-z0-9-]+$/, "Slug hanya boleh huruf kecil, angka, dan tanda hubung."),
   description: z.string().trim().min(10, "Deskripsi minimal 10 karakter.").max(3000),
-  kind: z.enum(["printing", "snack"]),
+  kind: z.enum(["printing", "snack", "digital_invitation"]),
   categoryId: z.string().trim().min(1, "Kategori wajib dipilih."),
   price: z.coerce.number().int().min(0).max(100_000_000),
   compareAtPrice: z.coerce.number().int().min(0).max(100_000_000).nullable().optional(),
@@ -337,6 +339,18 @@ export const productSchema = z.object({
   isFeatured: z.boolean().default(false),
   metadata: z.record(z.string(), z.unknown()).optional(),
   variants: z.array(variantInputSchema).max(50).default([]),
+}).superRefine((product, ctx) => {
+  if (product.kind !== "digital_invitation") return;
+  const config = digitalInvitationConfigSchema.safeParse(
+    product.metadata?.digitalInvitation
+  );
+  if (!config.success) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["metadata", "digitalInvitation"],
+      message: "URL demo dan minimal satu kolom form undangan wajib diisi dengan benar.",
+    });
+  }
 });
 
 export const stockUpdateSchema = z.object({

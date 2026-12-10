@@ -7,7 +7,7 @@ create table if not exists categories (
   slug text not null unique,
   name text not null,
   description text,
-  kind text not null check (kind in ('printing', 'snack')),
+  kind text not null check (kind in ('printing', 'snack', 'digital_invitation')),
   icon text not null default 'Package',
   image_url text,
   sort_order integer not null default 0,
@@ -21,7 +21,7 @@ create table if not exists products (
   slug text not null unique,
   name text not null,
   description text not null,
-  kind text not null check (kind in ('printing', 'snack')),
+  kind text not null check (kind in ('printing', 'snack', 'digital_invitation')),
   category_id text not null references categories(id) on delete restrict,
   price integer not null check (price >= 0),
   compare_at_price integer check (compare_at_price is null or compare_at_price >= price),
@@ -37,6 +37,9 @@ create table if not exists products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table categories drop constraint if exists categories_kind_check;
+alter table categories add constraint categories_kind_check
+  check (kind in ('printing', 'snack', 'digital_invitation'));
 create index if not exists products_category_idx on products(category_id);
 create index if not exists products_kind_active_idx on products(kind, is_active);
 create index if not exists products_featured_idx on products(is_featured) where is_featured = true;
@@ -55,6 +58,9 @@ create table if not exists product_variants (
   updated_at timestamptz not null default now(),
   unique (product_id, name)
 );
+alter table products drop constraint if exists products_kind_check;
+alter table products add constraint products_kind_check
+  check (kind in ('printing', 'snack', 'digital_invitation'));
 create index if not exists variants_product_idx on product_variants(product_id);
 
 create table if not exists customers (
@@ -77,7 +83,7 @@ create table if not exists orders (
   customer_id text references customers(id) on delete set null,
   customer_name text not null,
   customer_whatsapp text not null,
-  order_type text not null check (order_type in ('printing', 'snack', 'mixed')),
+  order_type text not null check (order_type in ('printing', 'snack', 'digital_invitation', 'mixed')),
   status text not null check (status in (
     'MENUNGGU_KONFIRMASI',
     'MENUNGGU_FILE',
@@ -110,6 +116,9 @@ create table if not exists orders (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table orders drop constraint if exists orders_order_type_check;
+alter table orders add constraint orders_order_type_check
+  check (order_type in ('printing', 'snack', 'digital_invitation', 'mixed'));
 create index if not exists orders_status_idx on orders(status);
 create index if not exists orders_created_idx on orders(created_at desc);
 create index if not exists orders_whatsapp_idx on orders(customer_whatsapp);
@@ -135,7 +144,7 @@ create table if not exists order_items (
   product_id text references products(id) on delete set null,
   product_name text not null,
   product_slug text not null,
-  product_kind text not null check (product_kind in ('printing', 'snack')),
+  product_kind text not null check (product_kind in ('printing', 'snack', 'digital_invitation')),
   variant_id text references product_variants(id) on delete set null,
   variant_name text,
   quantity integer not null check (quantity > 0),
@@ -143,10 +152,15 @@ create table if not exists order_items (
   cost_price integer not null default 0 check (cost_price >= 0),
   line_total integer not null check (line_total >= 0),
   note text,
+  customization jsonb not null default '[]'::jsonb,
   printing_spec jsonb not null default '{}'::jsonb,
   uploaded_file_id text references uploaded_files(id) on delete set null,
   created_at timestamptz not null default now()
 );
+alter table order_items drop constraint if exists order_items_product_kind_check;
+alter table order_items add constraint order_items_product_kind_check
+  check (product_kind in ('printing', 'snack', 'digital_invitation'));
+alter table order_items add column if not exists customization jsonb not null default '[]'::jsonb;
 create index if not exists order_items_order_idx on order_items(order_id);
 create index if not exists order_items_product_idx on order_items(product_id);
 
@@ -173,9 +187,11 @@ create table if not exists payments (
   id text primary key,
   order_id text not null references orders(id) on delete cascade,
   amount integer not null check (amount > 0),
-  method text not null check (method in ('transfer', 'qris', 'cash')),
+  method text not null check (method in ('transfer', 'qris', 'va', 'cash')),
   status text not null default 'pending' check (status in ('pending', 'verified', 'rejected', 'refunded')),
   reference text,
+  gateway_order_id text,
+  gateway_redirect_url text,
   proof_file_id text references uploaded_files(id) on delete set null,
   paid_at timestamptz,
   verified_at timestamptz,
@@ -183,6 +199,13 @@ create table if not exists payments (
   notes text,
   created_at timestamptz not null default now()
 );
+alter table payments add column if not exists gateway_order_id text;
+alter table payments add column if not exists gateway_redirect_url text;
+alter table payments drop constraint if exists payments_method_check;
+alter table payments add constraint payments_method_check
+  check (method in ('transfer', 'qris', 'va', 'cash'));
+create unique index if not exists payments_gateway_order_id_idx
+  on payments(gateway_order_id) where gateway_order_id is not null;
 create index if not exists payments_order_idx on payments(order_id);
 create index if not exists payments_status_idx on payments(status);
 

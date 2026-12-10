@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_RECORD_STATUS_LABEL,
+  PRODUCT_KIND_LABEL,
 } from "@/lib/constants";
 import { formatDate, formatIDR, formatNumber } from "@/lib/utils";
 import type { PaymentMethod } from "@/lib/types";
@@ -134,7 +135,7 @@ export default async function AdminReportsPage({
               <div key={entry.kind} className="rounded-xl border border-ink-100 p-3">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-extrabold text-ink-800">
-                    {entry.kind === "printing" ? "Percetakan" : "Camilan"}
+                    {PRODUCT_KIND_LABEL[entry.kind]}
                   </p>
                   <p className="text-xs font-bold text-brand-700">{formatIDR(entry.revenue)}</p>
                 </div>

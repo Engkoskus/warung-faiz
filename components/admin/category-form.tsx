@@ -20,6 +20,7 @@ export function CategoryForm({ category }: { category?: Category }) {
           <select id="category-kind" name="kind" className="admin-input" defaultValue={category?.kind ?? "snack"}>
             <option value="snack">Camilan</option>
             <option value="printing">Percetakan</option>
+            <option value="digital_invitation">Undangan digital</option>
           </select>
         </div>
         <div>

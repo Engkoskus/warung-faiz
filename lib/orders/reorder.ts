@@ -33,7 +33,8 @@ export function resolveReorderLine(
     };
   }
 
-  const stock = variant?.stock ?? product.stock;
+  const stock =
+    product.kind === "digital_invitation" ? 1 : variant?.stock ?? product.stock;
   if (stock <= 0) {
     return { line: null, reason: `${product.name} sedang habis.` };
   }
@@ -54,6 +55,16 @@ export function resolveReorderLine(
       variantName: variant?.name ?? null,
       ...(product.kind === "printing" && Object.keys(item.printingSpec).length > 0
         ? { printingSpec: item.printingSpec }
+        : {}),
+      ...(product.kind === "digital_invitation" && item.customization.length > 0
+        ? {
+            customization: Object.fromEntries(
+              item.customization.map((answer) => [answer.key, answer.value])
+            ),
+            customizationLabels: Object.fromEntries(
+              item.customization.map((answer) => [answer.key, answer.label])
+            ),
+          }
         : {}),
       note: item.note ?? undefined,
       uploadId: null,

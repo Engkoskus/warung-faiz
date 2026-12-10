@@ -20,6 +20,10 @@ import type {
   Product,
   ProductVariant,
 } from "@/lib/types";
+import {
+  invitationResponsesSchema,
+  type DigitalInvitationConfig,
+} from "@/lib/invitations/schema";
 import { cn, formatIDR } from "@/lib/utils";
 import { analyzePrintFile } from "@/lib/printing/analyze-file";
 import {
@@ -50,18 +54,32 @@ function optionLabel(value: string | undefined, fallback: string): string {
 export function ProductDetailClient({
   product,
   printingOptions,
+  invitationConfig,
 }: {
   product: Product;
   printingOptions: PrintingOptions;
+  invitationConfig?: DigitalInvitationConfig;
 }) {
   const { addItem } = useCart();
   const fileInput = useRef<HTMLInputElement>(null);
   const requiresVariant = product.variants.length > 0;
+  const isDigitalInvitation = product.kind === "digital_invitation";
   const [variant, setVariant] = useState<ProductVariant | null>(
     requiresVariant ? product.variants[0] : null
   );
-  const [quantity, setQuantity] = useState(Math.max(1, product.minOrder));
+  const [quantity, setQuantity] = useState(
+    isDigitalInvitation ? 1 : Math.max(1, product.minOrder)
+  );
   const [note, setNote] = useState("");
+  const [customization, setCustomization] = useState<Record<string, string>>(
+    () =>
+      Object.fromEntries(
+        (invitationConfig?.fields ?? []).map((field) => [field.key, ""])
+      )
+  );
+  const [customizationError, setCustomizationError] = useState<string | null>(
+    null
+  );
   const [spec, setSpec] = useState<PrintingSpec>({
     paperSize: printingOptions.sizes?.[0] ?? "",
     material: printingOptions.materials?.[0] ?? "",
@@ -75,7 +93,7 @@ export function ProductDetailClient({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
 
-  const stock = variant ? variant.stock : product.stock;
+  const stock = isDigitalInvitation ? 1 : variant ? variant.stock : product.stock;
   const unitPrice = product.price + (variant?.priceDelta ?? 0);
   const lineTotal = unitPrice * quantity;
   const maxQuantity = Math.floor(
@@ -183,6 +201,19 @@ export function ProductDetailClient({
   }
 
   function addToCart() {
+    if (isDigitalInvitation) {
+      if (!invitationConfig) {
+        setCustomizationError("Form undangan belum dikonfigurasi. Hubungi admin.");
+        return;
+      }
+      const parsed = invitationResponsesSchema(
+        invitationConfig.fields
+      ).safeParse(customization);
+      if (!parsed.success) {
+        setCustomizationError(parsed.error.issues[0]?.message ?? "Periksa kembali data undangan.");
+        return;
+      }
+    }
     if (requiresVariant && !variant) return;
     if (stock <= 0 || maxQuantity <= 0) return;
     const printingSpec: PrintingSpec | undefined = isPrinting
@@ -210,6 +241,15 @@ export function ProductDetailClient({
       variantId: variant?.id ?? null,
       variantName: variant?.name ?? null,
       printingSpec,
+      customization: isDigitalInvitation ? customization : undefined,
+      customizationLabels: isDigitalInvitation
+        ? Object.fromEntries(
+            (invitationConfig?.fields ?? []).map((field) => [
+              field.key,
+              field.label,
+            ])
+          )
+        : undefined,
       note: note.trim() || undefined,
       stock,
     };
@@ -266,7 +306,9 @@ export function ProductDetailClient({
           {[
             ["Tanpa akun", "Langsung pesan"],
             ["Konfirmasi", "Via WhatsApp"],
-            ["Ambil / kirim", "Pilih saat checkout"],
+            isDigitalInvitation
+              ? ["Proses digital", "Isi biodata undangan"]
+              : ["Ambil / kirim", "Pilih saat checkout"],
           ].map(([title, sub]) => (
             <div key={title} className="rounded-xl border border-ink-100 bg-white p-3">
               <p className="text-xs font-extrabold text-ink-800">{title}</p>
@@ -277,7 +319,13 @@ export function ProductDetailClient({
       </div>
 
       <div>
-        <p className="eyebrow">{product.kind === "printing" ? "Percetakan" : "Camilan"}</p>
+        <p className="eyebrow">
+          {isDigitalInvitation
+            ? "Undangan digital"
+            : product.kind === "printing"
+              ? "Percetakan"
+              : "Camilan"}
+        </p>
         <h1 className="mt-2 font-display text-3xl font-semibold leading-tight text-ink-950 sm:text-4xl">
           {product.name}
         </h1>
@@ -303,11 +351,88 @@ export function ProductDetailClient({
               stock > 0 ? "chip-green" : "chip-red"
             )}
           >
-            {stock > 0 ? `Stok ${stock}` : "Stok habis"}
+            {isDigitalInvitation
+              ? "Tersedia"
+              : stock > 0
+                ? `Stok ${stock}`
+                : "Stok habis"}
           </span>
         </div>
 
         <div className="mt-6 space-y-5 rounded-2xl border border-ink-100 bg-white p-4 sm:p-5">
+          {isDigitalInvitation && (
+            <div className="space-y-3">
+              {invitationConfig?.demoUrl && (
+                <a
+                  href={invitationConfig.demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline w-full"
+                >
+                  Lihat demo undangan
+                </a>
+              )}
+              {invitationConfig ? (
+                <div className="space-y-3">
+                  <div>
+                    <p className="label">Data untuk undangan</p>
+                    <p className="hint">
+                      Isian ini akan diteruskan ke admin bersama pesanan Anda.
+                    </p>
+                  </div>
+                  {invitationConfig.fields.map((field) => (
+                    <Field
+                      key={field.key}
+                      label={`${field.label}${field.required ? " *" : ""}`}
+                    >
+                      {field.type === "textarea" ? (
+                        <textarea
+                          className="input min-h-20 resize-y"
+                          value={customization[field.key] ?? ""}
+                          maxLength={500}
+                          required={field.required}
+                          onChange={(event) => {
+                            setCustomization((current) => ({
+                              ...current,
+                              [field.key]: event.target.value,
+                            }));
+                            setCustomizationError(null);
+                            setAdded(false);
+                          }}
+                        />
+                      ) : (
+                        <input
+                          className="input"
+                          type={field.type}
+                          value={customization[field.key] ?? ""}
+                          maxLength={500}
+                          required={field.required}
+                          onChange={(event) => {
+                            setCustomization((current) => ({
+                              ...current,
+                              [field.key]: event.target.value,
+                            }));
+                            setCustomizationError(null);
+                            setAdded(false);
+                          }}
+                        />
+                      )}
+                    </Field>
+                  ))}
+                  {customizationError && (
+                    <p className="text-xs font-semibold text-red-600">
+                      {customizationError}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs font-semibold text-red-600">
+                  Form undangan belum dikonfigurasi. Hubungi admin.
+                </p>
+              )}
+            </div>
+          )}
+
           {requiresVariant && (
             <div>
               <p className="label">
@@ -326,7 +451,7 @@ export function ProductDetailClient({
                           Math.max(
                             1,
                             Math.floor(
-                              Math.min(item.stock, 99) /
+                              Math.min(isDigitalInvitation ? 1 : item.stock, 99) /
                                 Math.max(1, uploads.length)
                             )
                           )
@@ -349,7 +474,11 @@ export function ProductDetailClient({
                       </span>
                     )}
                     <span className="mt-0.5 block text-[0.6rem] font-semibold text-ink-400">
-                      {item.stock > 0 ? `Stok ${item.stock}` : "Habis"}
+                      {isDigitalInvitation
+                        ? "Tersedia"
+                        : item.stock > 0
+                          ? `Stok ${item.stock}`
+                          : "Habis"}
                     </span>
                   </button>
                 ))}
@@ -539,11 +668,12 @@ export function ProductDetailClient({
           )}
 
           <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-end">
-            <div>
-              <p className="label">
-                {uploads.length > 0 ? "Salinan per file" : "Jumlah"}
-              </p>
-              <div className="flex items-center rounded-xl border border-ink-200 bg-white">
+            {!isDigitalInvitation && (
+              <div>
+                <p className="label">
+                  {uploads.length > 0 ? "Salinan per file" : "Jumlah"}
+                </p>
+                <div className="flex items-center rounded-xl border border-ink-200 bg-white">
                 <button
                   type="button"
                   className="flex h-10 w-10 items-center justify-center text-ink-600 disabled:opacity-40"
@@ -577,8 +707,9 @@ export function ProductDetailClient({
                 >
                   <Plus className="h-4 w-4" />
                 </button>
+                </div>
               </div>
-            </div>
+            )}
             <Field label="Catatan item (opsional)">
               <input
                 className="input"
@@ -614,7 +745,12 @@ export function ProductDetailClient({
             <button
               type="button"
               onClick={addToCart}
-              disabled={stock <= 0 || maxQuantity <= 0 || uploading}
+              disabled={
+                stock <= 0 ||
+                maxQuantity <= 0 ||
+                uploading ||
+                (isDigitalInvitation && !invitationConfig)
+              }
               className="btn btn-primary min-w-44 flex-1 sm:flex-none"
             >
               <ShoppingBag className="h-4 w-4" />

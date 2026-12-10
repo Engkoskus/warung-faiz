@@ -1,4 +1,4 @@
-import type { Order, OrderType, StoreSettings } from "@/lib/types";
+import type { Order, OrderType, ProductKind, StoreSettings } from "@/lib/types";
 import {
   PAYMENT_METHOD_LABEL,
   SHIPPING_METHOD_LABEL,
@@ -40,6 +40,9 @@ export function buildOrderWhatsAppMessage(
     lines.push(
       `- ${item.quantity}x ${item.productName}${variant}${spec} — ${formatIDR(item.lineTotal)}`
     );
+    if (item.customization?.length) {
+      lines.push("  Data undangan: lihat detail pesanan.");
+    }
   }
   lines.push("");
   lines.push(`Total: ${formatIDR(order.total)}`);
@@ -67,7 +70,7 @@ export function buildWhatsAppLink(whatsapp: string, message: string): string {
 }
 
 export function orderTypeFromKinds(
-  kinds: Array<"printing" | "snack">
+  kinds: ProductKind[]
 ): OrderType {
   const unique = new Set(kinds);
   if (unique.size === 1) return kinds[0];

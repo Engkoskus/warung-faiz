@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getStoreSettings } from "@/lib/data/catalog";
 import { CheckoutForm } from "@/components/storefront/checkout-form";
+import { isMidtransConfigured } from "@/lib/payments/midtrans";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function CheckoutPage() {
         <CheckoutForm
           deliveryFee={settings.deliveryFee}
           minOrder={settings.minOrder}
+          midtransEnabled={isMidtransConfigured()}
         />
       </div>
     </div>

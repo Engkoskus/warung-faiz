@@ -12,6 +12,7 @@ import type {
   Payment,
   PaymentMethod,
   PaymentStatus,
+  ProductKind,
   PrintingSpec,
   StatusHistory,
 } from "@/lib/types";
@@ -27,6 +28,12 @@ import {
   LOYALTY_REDEEM_STEP,
 } from "@/lib/loyalty/rules";
 import type { CheckoutInput } from "@/lib/validation";
+import type { GatewayPaymentMethod } from "@/lib/payments/midtrans";
+import {
+  digitalInvitationConfigSchema,
+  invitationResponsesSchema,
+  type InvitationAnswer,
+} from "@/lib/invitations/schema";
 
 type Row = Record<string, unknown>;
 
@@ -94,6 +101,19 @@ export function mapOrder(row: Row, includeToken = false): Order {
 }
 
 export function mapOrderItem(row: Row): OrderItem {
+  const rawCustomization = parseJsonValue(row.customization);
+  const customization = Array.isArray(rawCustomization)
+    ? rawCustomization.filter(
+        (answer): answer is InvitationAnswer =>
+          Boolean(
+            answer &&
+              typeof answer === "object" &&
+              typeof (answer as InvitationAnswer).key === "string" &&
+              typeof (answer as InvitationAnswer).label === "string" &&
+              typeof (answer as InvitationAnswer).value === "string"
+          )
+      )
+    : [];
   return {
     id: String(row.id),
     orderId: String(row.orderId),
@@ -108,6 +128,7 @@ export function mapOrderItem(row: Row): OrderItem {
     costPrice: Number(row.costPrice ?? 0),
     lineTotal: Number(row.lineTotal),
     note: asNullableString(row.note),
+    customization,
     printingSpec: parseSpec(row.printingSpec),
     uploadedFileId: asNullableString(row.uploadedFileId),
     createdAt: String(row.createdAt),
@@ -127,6 +148,7 @@ export function mapPayment(row: Row): Payment {
     verifiedAt: asNullableString(row.verifiedAt),
     verifiedBy: asNullableString(row.verifiedBy),
     notes: asNullableString(row.notes),
+    gatewayRedirectUrl: asNullableString(row.gatewayRedirectUrl),
     createdAt: String(row.createdAt),
   };
 }
@@ -253,7 +275,7 @@ interface ResolvedLine {
   productId: string;
   productName: string;
   productSlug: string;
-  productKind: "printing" | "snack";
+  productKind: ProductKind;
   variantId: string | null;
   variantName: string | null;
   quantity: number;
@@ -261,6 +283,7 @@ interface ResolvedLine {
   costPrice: number;
   lineTotal: number;
   note: string | null;
+  customization: InvitationAnswer[];
   printingSpec: PrintingSpec;
   uploadId: string | null;
 }
@@ -295,6 +318,16 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
       }
       if (product.kind === "snack" && item.printingSpec) {
         throw new AppError("Spesifikasi cetak tidak berlaku untuk camilan.");
+      }
+      if (
+        product.kind === "digital_invitation" &&
+        (item.printAnalysis || item.uploadId || item.printingSpec)
+      ) {
+        throw new AppError(
+          "Data file cetak tidak berlaku untuk undangan digital.",
+          422,
+          "INVITATION_ITEM_INVALID"
+        );
       }
       if (product.kind === "printing" && input.agreeEstimate !== true) {
         throw new AppError(
@@ -336,6 +369,55 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         throw new AppError("Varian produk tidak valid.", 400);
       }
 
+      const isDigitalInvitation = product.kind === "digital_invitation";
+      if (isDigitalInvitation && item.quantity !== 1) {
+        throw new AppError(
+          "Setiap undangan digital harus dipesan satu per satu dengan biodata masing-masing.",
+          422,
+          "INVITATION_QUANTITY_INVALID"
+        );
+      }
+      let customization: InvitationAnswer[] = [];
+      if (isDigitalInvitation) {
+        const metadata = parseJsonValue(product.metadata);
+        const rawConfig =
+          metadata && typeof metadata === "object"
+            ? (metadata as Row).digitalInvitation
+            : undefined;
+        const config = digitalInvitationConfigSchema.safeParse(rawConfig);
+        if (!config.success) {
+          throw new AppError(
+            "Konfigurasi undangan digital belum lengkap. Hubungi admin.",
+            409,
+            "INVITATION_CONFIG_INVALID"
+          );
+        }
+        const parsedCustomization = invitationResponsesSchema(
+          config.data.fields
+        ).safeParse(item.customization ?? {});
+        if (!parsedCustomization.success) {
+          throw new AppError(
+            parsedCustomization.error.issues[0]?.message ??
+              "Periksa kembali data undangan.",
+            422,
+            "INVITATION_DATA_INVALID"
+          );
+        }
+        customization = config.data.fields
+          .map((field) => ({
+            key: field.key,
+            label: field.label,
+            value: parsedCustomization.data[field.key] ?? "",
+          }))
+          .filter((answer) => answer.value.length > 0);
+      } else if (item.customization && Object.keys(item.customization).length > 0) {
+        throw new AppError(
+          "Data personalisasi hanya berlaku untuk undangan digital.",
+          422,
+          "CUSTOMIZATION_NOT_ALLOWED"
+        );
+      }
+
       const available = variant
         ? Number(variant.stock)
         : Number(product.stock);
@@ -343,14 +425,16 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         ? `variant:${String(variant.id)}`
         : `product:${String(product.id)}`;
       const alreadyReserved = reservedStock.get(stockKey) ?? 0;
-      if (available - alreadyReserved < item.quantity) {
+      if (!isDigitalInvitation && available - alreadyReserved < item.quantity) {
         throw new AppError(
           `Stok ${String(product.name)} tidak mencukupi. Tersedia ${Math.max(0, available - alreadyReserved)}.`,
           409,
           "INSUFFICIENT_STOCK"
         );
       }
-      reservedStock.set(stockKey, alreadyReserved + item.quantity);
+      if (!isDigitalInvitation) {
+        reservedStock.set(stockKey, alreadyReserved + item.quantity);
+      }
 
       if (item.printAnalysis && product.kind !== "printing") {
         throw new AppError("Analisis file hanya berlaku untuk produk cetak.");
@@ -424,7 +508,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         productId: String(product.id),
         productName: String(product.name),
         productSlug: String(product.slug),
-        productKind: product.kind as "printing" | "snack",
+        productKind: product.kind as ProductKind,
         variantId: variant ? String(variant.id) : null,
         variantName: variant ? String(variant.name) : null,
         quantity: item.quantity,
@@ -432,12 +516,17 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         costPrice: Number(product.costPrice ?? 0),
         lineTotal,
         note: item.note?.trim() || null,
+        customization,
         printingSpec,
         uploadId: item.uploadId ?? null,
       });
     }
 
     const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
+    const hasPhysicalItems = lines.some(
+      (line) => line.productKind !== "digital_invitation"
+    );
+    const shippingMethod = hasPhysicalItems ? input.shippingMethod : "pickup";
     if (minOrder > 0 && subtotal < minOrder) {
       throw new AppError(
         `Minimal belanja ${new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(minOrder)}.`,
@@ -456,7 +545,11 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         `update customers
          set name = $1, address = coalesce($2, address), updated_at = now()
          where id = $3`,
-        [input.name.trim(), input.address?.trim() || null, customerId]
+        [
+          input.name.trim(),
+          hasPhysicalItems ? input.address?.trim() || null : null,
+          customerId,
+        ]
       );
     } else {
       customerId = randomUUID();
@@ -467,7 +560,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
           customerId,
           input.name.trim(),
           normalizedPhone,
-          input.address?.trim() || null,
+          hasPhysicalItems ? input.address?.trim() || null : null,
         ]
       );
     }
@@ -513,8 +606,18 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
     const discountTotal = discountForPoints(pointsToRedeem);
     const netSubtotal = subtotal - discountTotal;
     const pointsToEarn = pointsForSpend(netSubtotal);
-    const shippingCost = input.shippingMethod === "delivery" ? deliveryFee : 0;
+    const shippingCost = shippingMethod === "delivery" ? deliveryFee : 0;
     const total = netSubtotal + shippingCost;
+    if (
+      (input.paymentMethod === "qris" || input.paymentMethod === "va") &&
+      total < 1
+    ) {
+      throw new AppError(
+        "Total pesanan harus lebih dari nol untuk pembayaran online.",
+        422,
+        "INVALID_PAYMENT_AMOUNT"
+      );
+    }
 
     let orderNumber = generateOrderNumber();
     for (let attempt = 0; attempt < 12; attempt += 1) {
@@ -532,8 +635,13 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
     const orderId = randomUUID();
     const token = randomBytes(24).toString("hex");
     const orderType = orderTypeFromKinds(lines.map((line) => line.productKind));
-    const hasPrinting = orderType !== "snack";
-    const address = input.address?.trim() || null;
+    const hasDesignWork = lines.some(
+      (line) =>
+        line.productKind === "printing" ||
+        line.productKind === "digital_invitation"
+    );
+    const hasPrinting = lines.some((line) => line.productKind === "printing");
+    const address = hasPhysicalItems ? input.address?.trim() || null : null;
     const notes = input.notes?.trim() || null;
     const now = new Date().toISOString();
 
@@ -555,7 +663,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         normalizedPhone,
         orderType,
         input.paymentMethod,
-        input.shippingMethod,
+        shippingMethod,
         address,
         notes,
         subtotal,
@@ -564,7 +672,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         pointsToEarn,
         shippingCost,
         total,
-        hasPrinting ? "pending" : "not_required",
+        hasDesignWork ? "pending" : "not_required",
         hasPrinting ? "pending" : "not_required",
         now,
       ]
@@ -597,8 +705,8 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         `insert into order_items
           (id, order_id, product_id, product_name, product_slug, product_kind,
            variant_id, variant_name, quantity, unit_price, cost_price, line_total,
-           production_cost_known, note, printing_spec, uploaded_file_id, created_at)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
+           production_cost_known, note, customization, printing_spec, uploaded_file_id, created_at)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
         [
           itemId,
           orderId,
@@ -614,6 +722,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
           line.lineTotal,
           line.costPrice > 0,
           line.note,
+          JSON.stringify(line.customization),
           JSON.stringify(line.printingSpec ?? {}),
           line.uploadId,
           now,
@@ -658,6 +767,9 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         }
       }
 
+      if (line.productKind === "digital_invitation") {
+        continue;
+      }
       if (line.variantId) {
         const updated = await tx.query<{ id: string }>(
           `update product_variants set stock = stock - $1, updated_at = now()
@@ -690,7 +802,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
     await tx.query(
       `insert into deliveries (id, order_id, method, created_at, updated_at)
        values ($1,$2,$3,$4,$4)`,
-      [randomUUID(), orderId, input.shippingMethod, now]
+      [randomUUID(), orderId, shippingMethod, now]
     );
 
     await tx.query(
@@ -845,10 +957,11 @@ export async function updateOrderStatus(
 
     if (nextStatus === "DIBATALKAN" && !order.stockRestored) {
       const items = await tx.query<Row>(
-        "select variant_id, product_id, quantity from order_items where order_id = $1",
+        "select variant_id, product_id, product_kind, quantity from order_items where order_id = $1",
         [orderId]
       );
       for (const item of items) {
+        if (item.productKind === "digital_invitation") continue;
         if (item.variantId) {
           await tx.query(
             "update product_variants set stock = stock + $1, updated_at = now() where id = $2",
@@ -1073,6 +1186,128 @@ export async function addPayment(
     await recalculatePaymentStatus(tx, orderId);
     const updated = await fetchOrderDetail(tx, { id: orderId }, true);
     return updated as Order;
+  });
+}
+
+export async function createPendingGatewayPayment(
+  orderId: string,
+  method: GatewayPaymentMethod,
+  gatewayOrderId: string
+): Promise<void> {
+  await withTransaction(async (tx) => {
+    const orders = await tx.query<Row>(
+      "select total from orders where id = $1 for update",
+      [orderId]
+    );
+    if (!orders[0]) throw new AppError("Pesanan tidak ditemukan.", 404);
+    const amount = Number(orders[0].total);
+    if (!Number.isSafeInteger(amount) || amount < 1) {
+      throw new AppError(
+        "Total pesanan tidak dapat diproses oleh payment gateway.",
+        422,
+        "INVALID_PAYMENT_AMOUNT"
+      );
+    }
+
+    const paymentId = randomUUID();
+    await tx.query(
+      `insert into payments
+        (id, order_id, amount, method, status, gateway_order_id, notes)
+       values ($1,$2,$3,$4,'pending',$5,'Midtrans Snap')`,
+      [paymentId, orderId, amount, method, gatewayOrderId]
+    );
+  });
+}
+
+export async function saveGatewayPaymentUrl(
+  gatewayOrderId: string,
+  redirectUrl: string
+): Promise<void> {
+  const sql = await getSql();
+  const rows = await sql.query<{ id: string }>(
+    `update payments set gateway_redirect_url = $2
+     where gateway_order_id = $1
+     returning id`,
+    [gatewayOrderId, redirectUrl]
+  );
+  if (!rows[0]) {
+    throw new AppError(
+      "Pembayaran tidak dapat disimpan ke pesanan.",
+      500,
+      "PAYMENT_PERSISTENCE_ERROR"
+    );
+  }
+}
+
+export async function markGatewayPaymentFailed(
+  gatewayOrderId: string
+): Promise<void> {
+  await withTransaction(async (tx) => {
+    const rows = await tx.query<Row>(
+      `update payments set status = 'rejected'
+       where gateway_order_id = $1 and status = 'pending'
+       returning order_id`,
+      [gatewayOrderId]
+    );
+    if (rows[0]) await recalculatePaymentStatus(tx, String(rows[0].orderId));
+  });
+}
+
+export async function applyMidtransNotification(input: {
+  gatewayOrderId: string;
+  transactionId?: string;
+  amount: number;
+  status: Payment["status"];
+}): Promise<void> {
+  await withTransaction(async (tx) => {
+    const rows = await tx.query<Row>(
+      `select p.id, p.order_id, p.amount, p.method, o.total
+       from payments p join orders o on o.id = p.order_id
+       where p.gateway_order_id = $1
+       for update of p`,
+      [input.gatewayOrderId]
+    );
+    const payment = rows[0];
+    if (!payment) {
+      throw new AppError(
+        "Transaksi Midtrans tidak ditemukan.",
+        404,
+        "PAYMENT_NOT_FOUND"
+      );
+    }
+    if (!["qris", "va"].includes(String(payment.method))) {
+      throw new AppError(
+        "Metode pembayaran transaksi tidak valid.",
+        409,
+        "PAYMENT_METHOD_MISMATCH"
+      );
+    }
+    if (
+      Number(payment.amount) !== input.amount ||
+      Number(payment.total) !== input.amount
+    ) {
+      throw new AppError(
+        "Nominal notifikasi Midtrans tidak cocok dengan pesanan.",
+        409,
+        "PAYMENT_AMOUNT_MISMATCH"
+      );
+    }
+
+    await tx.query(
+      `update payments set
+         status = case
+           when status in ('verified','refunded') and $2 <> 'refunded' then status
+           when status = 'rejected' and $2 = 'pending' then status
+           else $2
+         end,
+         reference = coalesce($3, reference),
+         verified_at = case when $2 = 'verified' then coalesce(verified_at, now()) else verified_at end,
+         paid_at = case when $2 = 'verified' then coalesce(paid_at, now()) else paid_at end,
+         verified_by = case when $2 = 'verified' then 'midtrans-webhook' else verified_by end
+       where id = $1`,
+      [payment.id, input.status, input.transactionId ?? null]
+    );
+    await recalculatePaymentStatus(tx, String(payment.orderId));
   });
 }
 

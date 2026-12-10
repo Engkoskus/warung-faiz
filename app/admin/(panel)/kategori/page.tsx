@@ -3,6 +3,7 @@ import { Pencil, Plus } from "lucide-react";
 import { listCategoriesAdmin } from "@/lib/data/admin";
 import { toggleCategoryAction } from "@/app/admin/actions";
 import { Banner, PageHeader } from "@/components/admin/ui";
+import { PRODUCT_KIND_LABEL } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kategori" };
@@ -42,8 +43,8 @@ export default async function AdminCategoriesPage({
               </span>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className={`chip ${category.kind === "printing" ? "chip-brand" : "chip-amber"}`}>
-                {category.kind === "printing" ? "Percetakan" : "Camilan"}
+              <span className={`chip ${category.kind === "printing" ? "chip-brand" : category.kind === "snack" ? "chip-amber" : "chip-navy"}`}>
+                {PRODUCT_KIND_LABEL[category.kind]}
               </span>
               <span className="rounded-lg bg-ink-50 px-2 py-1.5 text-xs font-semibold text-ink-600">
                 Urutan {category.sortOrder}
@@ -87,8 +88,8 @@ export default async function AdminCategoriesPage({
                     <p className="text-[0.62rem] text-ink-400">{category.slug}</p>
                   </td>
                   <td>
-                    <span className={`chip ${category.kind === "printing" ? "chip-brand" : "chip-amber"}`}>
-                      {category.kind === "printing" ? "Percetakan" : "Camilan"}
+                    <span className={`chip ${category.kind === "printing" ? "chip-brand" : category.kind === "snack" ? "chip-amber" : "chip-navy"}`}>
+                      {PRODUCT_KIND_LABEL[category.kind]}
                     </span>
                   </td>
                   <td className="text-ink-600">{category.sortOrder}</td>

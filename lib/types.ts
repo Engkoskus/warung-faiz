@@ -1,8 +1,10 @@
-export type ProductKind = "printing" | "snack";
+import type { InvitationAnswer } from "@/lib/invitations/schema";
+
+export type ProductKind = "printing" | "snack" | "digital_invitation";
 export type OrderType = ProductKind | "mixed";
 export type CustomerSegment = "general" | "teacher" | "student";
 export type ShippingMethod = "pickup" | "delivery";
-export type PaymentMethod = "transfer" | "qris" | "cash";
+export type PaymentMethod = "transfer" | "qris" | "va" | "cash";
 export type PaymentStatus = "unpaid" | "partial" | "paid" | "refunded";
 export type DesignStatus = "not_required" | "pending" | "approved" | "revision";
 export type PriceStatus = "not_required" | "pending" | "confirmed";
@@ -148,6 +150,8 @@ export interface CartLine {
   printAnalysis?: PrintAnalysis;
   uploadId?: string | null;
   uploadName?: string | null;
+  customization?: Record<string, string>;
+  customizationLabels?: Record<string, string>;
   note?: string;
   stock: number;
 }
@@ -166,6 +170,7 @@ export interface OrderItem {
   costPrice: number;
   lineTotal: number;
   note: string | null;
+  customization: InvitationAnswer[];
   printingSpec: PrintingSpec;
   uploadedFileId: string | null;
   createdAt: string;
@@ -183,6 +188,7 @@ export interface Payment {
   verifiedAt: string | null;
   verifiedBy: string | null;
   notes: string | null;
+  gatewayRedirectUrl?: string | null;
   createdAt: string;
 }
 

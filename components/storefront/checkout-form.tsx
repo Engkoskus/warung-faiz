@@ -21,6 +21,7 @@ import {
   maxRedeemablePoints,
   pointsForSpend,
 } from "@/lib/loyalty/rules";
+import type { PaymentMethod } from "@/lib/types";
 
 interface CheckoutResult {
   orderNumber: string;
@@ -35,12 +36,20 @@ interface CheckoutResult {
 const fieldError = (details: Record<string, string[]> | undefined, key: string) =>
   details?.[key]?.[0];
 
+const paymentMethods: { value: PaymentMethod; title: string }[] = [
+  { value: "qris", title: "QRIS" },
+  { value: "va", title: "Virtual Account" },
+  { value: "cash", title: "Tunai saat ambil" },
+];
+
 export function CheckoutForm({
   deliveryFee,
   minOrder,
+  midtransEnabled,
 }: {
   deliveryFee: number;
   minOrder: number;
+  midtransEnabled: boolean;
 }) {
   const { items, ready, subtotal, clearCart } = useCart();
   const [name, setName] = useState("");
@@ -53,9 +62,7 @@ export function CheckoutForm({
   const [shippingMethod, setShippingMethod] = useState<"pickup" | "delivery">(
     "pickup"
   );
-  const [paymentMethod, setPaymentMethod] = useState<
-    "transfer" | "qris" | "cash"
-  >("cash");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [agreeEstimate, setAgreeEstimate] = useState(false);
@@ -65,7 +72,12 @@ export function CheckoutForm({
   const [result, setResult] = useState<CheckoutResult | null>(null);
 
   const hasPrinting = items.some((item) => item.kind === "printing");
-  const shippingCost = shippingMethod === "delivery" ? deliveryFee : 0;
+  const hasPhysicalItems = items.some(
+    (item) => item.kind !== "digital_invitation"
+  );
+  const effectiveShippingMethod = hasPhysicalItems ? shippingMethod : "pickup";
+  const shippingCost =
+    effectiveShippingMethod === "delivery" ? deliveryFee : 0;
   const pointsToRedeem = usePoints
     ? maxRedeemablePoints(pointsBalance ?? 0, subtotal)
     : 0;
@@ -167,9 +179,9 @@ export function CheckoutForm({
         body: JSON.stringify({
           name,
           whatsapp,
-          shippingMethod,
+          shippingMethod: effectiveShippingMethod,
           paymentMethod,
-          address: shippingMethod === "delivery" ? address : null,
+          address: effectiveShippingMethod === "delivery" ? address : null,
           notes: notes.trim() || null,
           pointsToRedeem,
           loyaltyOrderNumber:
@@ -183,6 +195,7 @@ export function CheckoutForm({
             printingSpec: item.printingSpec ?? null,
             printAnalysis: item.printAnalysis,
             uploadId: item.uploadId ?? null,
+            customization: item.customization ?? {},
           })),
         }),
       });
@@ -193,6 +206,7 @@ export function CheckoutForm({
         total?: number;
         orderPath?: string;
         whatsappUrl?: string;
+        paymentUrl?: string | null;
         status?: string;
         pointsRedeemed?: number;
         pointsToEarn?: number;
@@ -210,6 +224,11 @@ export function CheckoutForm({
         whatsapp,
         total: data.total ?? total,
       });
+      clearCart();
+      if (data.paymentUrl) {
+        window.location.assign(data.paymentUrl);
+        return;
+      }
       setResult({
         orderNumber: data.orderNumber,
         status: data.status ?? "MENUNGGU_KONFIRMASI",
@@ -219,7 +238,6 @@ export function CheckoutForm({
         pointsRedeemed: data.pointsRedeemed ?? pointsToRedeem,
         pointsToEarn: data.pointsToEarn ?? pointsToEarn,
       });
-      clearCart();
     } catch {
       setError("Tidak dapat menghubungi server. Periksa koneksi Anda.");
     } finally {
@@ -389,7 +407,7 @@ export function CheckoutForm({
           )}
         </section>
 
-        <section className="surface p-4 sm:p-5">
+        {hasPhysicalItems && <section className="surface p-4 sm:p-5">
           <h2 className="text-sm font-extrabold uppercase tracking-wide text-ink-500">
             Metode pengambilan
           </h2>
@@ -440,44 +458,46 @@ export function CheckoutForm({
               {fieldError(details, "address") && <FieldError text={fieldError(details, "address")} />}
             </div>
           )}
-        </section>
+        </section>}
 
         <section className="surface p-4 sm:p-5">
           <h2 className="text-sm font-extrabold uppercase tracking-wide text-ink-500">
             Metode pembayaran
           </h2>
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            {[
-              ["transfer", "Transfer bank"],
-              ["qris", "QRIS"],
-              ["cash", "Tunai saat ambil"],
-            ].map(([value, title]) => (
-              <label
-                key={value}
-                className={`cursor-pointer rounded-xl border p-3 text-center transition ${
-                  paymentMethod === value
-                    ? "border-brand-400 bg-brand-50"
-                    : "border-ink-200 bg-white hover:border-brand-200"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  value={value}
-                  checked={paymentMethod === value}
-                  onChange={() =>
-                    setPaymentMethod(value as "transfer" | "qris" | "cash")
-                  }
-                  className="sr-only"
-                />
-                <Wallet className="mx-auto h-4 w-4 text-brand-600" />
-                <p className="mt-1 text-xs font-extrabold text-ink-900">{title}</p>
-              </label>
-            ))}
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {paymentMethods.map(({ value, title }) => {
+              const disabled =
+                !midtransEnabled && (value === "qris" || value === "va");
+              return (
+                <label
+                  key={value}
+                  className={`rounded-xl border p-3 text-center transition ${
+                    disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                  } ${
+                    paymentMethod === value
+                      ? "border-brand-400 bg-brand-50"
+                      : "border-ink-200 bg-white hover:border-brand-200"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value={value}
+                    checked={paymentMethod === value}
+                    disabled={disabled}
+                    onChange={() => setPaymentMethod(value)}
+                    className="sr-only"
+                  />
+                  <Wallet className="mx-auto h-4 w-4 text-brand-600" />
+                  <p className="mt-1 text-xs font-extrabold text-ink-900">{title}</p>
+                </label>
+              );
+            })}
           </div>
           <p className="hint">
-            Detail rekening/QRIS diberikan admin melalui WhatsApp. Kami tidak
-            menampilkan nomor rekening contoh.
+            {midtransEnabled
+              ? "Pembayaran QRIS dan Virtual Account diproses aman melalui Midtrans."
+              : "Pembayaran QRIS dan Virtual Account belum tersedia. Silakan pilih tunai atau hubungi admin."}
           </p>
         </section>
 
@@ -529,6 +549,19 @@ export function CheckoutForm({
                     {formatIDR(item.unitPrice)}/file
                   </p>
                 )}
+                {item.customization &&
+                  Object.entries(item.customization)
+                    .filter(([, value]) => value.trim())
+                    .map(([key, value]) => (
+                      <p
+                        key={key}
+                        className="mt-0.5 break-words text-[0.65rem] text-ink-500"
+                      >
+                        {item.customizationLabels?.[key] ??
+                          key.replace(/_/g, " ")}
+                        : {value}
+                      </p>
+                    ))}
               </div>
               <span className="shrink-0 font-semibold text-ink-700">
                 {formatIDR(item.unitPrice * item.quantity)}

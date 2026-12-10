@@ -33,6 +33,9 @@ export function CartView({
 }) {
   const { items, ready, subtotal, count, setQuantity, removeItem, setNote } =
     useCart();
+  const hasPhysicalItems = items.some(
+    (item) => item.kind !== "digital_invitation"
+  );
 
   if (!ready) {
     return (
@@ -52,7 +55,7 @@ export function CartView({
           Keranjang masih kosong
         </h2>
         <p className="mt-2 text-sm text-ink-500">
-          Pilih layanan percetakan atau camilan favorit Anda terlebih dahulu.
+          Pilih produk yang Anda inginkan terlebih dahulu.
         </p>
         <Link href="/katalog" className="btn btn-primary mt-5">
           Jelajahi katalog <ArrowRight className="h-4 w-4" />
@@ -110,6 +113,25 @@ export function CartView({
                           File: {item.uploadName}
                         </p>
                       )}
+                      {item.customization &&
+                        Object.entries(item.customization).some(([, value]) =>
+                          value.trim()
+                        ) && (
+                          <dl className="mt-1 space-y-0.5 text-[0.65rem] text-ink-500">
+                            {Object.entries(item.customization)
+                              .filter(([, value]) => value.trim())
+                              .map(([key, value]) => (
+                                <div key={key} className="break-words">
+                                  <dt className="inline font-semibold">
+                                    {item.customizationLabels?.[key] ??
+                                      key.replace(/_/g, " ")}
+                                    :{" "}
+                                  </dt>
+                                  <dd className="inline">{value}</dd>
+                                </div>
+                              ))}
+                          </dl>
+                        )}
                       {item.printAnalysis && (
                         <p className="mt-0.5 text-[0.62rem] text-ink-400">
                           Estimasi halaman: B/W {item.printAnalysis.blackWhitePages},
@@ -130,6 +152,11 @@ export function CartView({
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                    {item.kind === "digital_invitation" ? (
+                      <p className="text-xs font-semibold text-ink-500">
+                        1 undangan
+                      </p>
+                    ) : (
                     <div className="flex items-center rounded-xl border border-ink-200 bg-white">
                       <button
                         type="button"
@@ -160,6 +187,7 @@ export function CartView({
                         <Plus className="h-4 w-4" />
                       </button>
                     </div>
+                    )}
                     <p className="text-sm font-extrabold text-ink-950">
                       {formatIDR(item.unitPrice * item.quantity)}
                     </p>
@@ -194,10 +222,15 @@ export function CartView({
           </div>
           <div className="flex justify-between gap-4">
             <dt className="flex items-center gap-1.5 text-ink-500">
-              <Truck className="h-3.5 w-3.5" /> Ongkir kirim
+              <Truck className="h-3.5 w-3.5" />{" "}
+              {hasPhysicalItems ? "Ongkir kirim" : "Pengiriman"}
             </dt>
             <dd className="text-right font-semibold text-ink-700">
-              {deliveryFee > 0 ? formatIDR(deliveryFee) : "Dikonfirmasi admin"}
+              {!hasPhysicalItems
+                ? "Tidak diperlukan"
+                : deliveryFee > 0
+                  ? formatIDR(deliveryFee)
+                  : "Dikonfirmasi admin"}
             </dd>
           </div>
           <div className="flex justify-between border-t border-ink-100 pt-3 text-base">

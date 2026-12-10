@@ -4,7 +4,17 @@ import Link from "next/link";
 import { useState } from "react";
 import { ImageIcon, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { saveProductFormAction } from "@/app/admin/actions";
-import type { Category, PrintRateTiers, Product } from "@/lib/types";
+import type {
+  Category,
+  PrintRateTiers,
+  Product,
+  ProductKind,
+} from "@/lib/types";
+import {
+  digitalInvitationConfigSchema,
+  type InvitationFieldConfig,
+  type InvitationFieldType,
+} from "@/lib/invitations/schema";
 import { safeImageUrl } from "@/lib/utils";
 
 interface VariantRow {
@@ -24,6 +34,22 @@ const PRINT_RATE_FIELDS = [
   { key: "mediumColor", label: "Warna sedang" },
   { key: "fullColor", label: "Full color" },
 ] satisfies Array<{ key: keyof PrintRateTiers; label: string }>;
+
+const DEFAULT_INVITATION_FIELDS: InvitationFieldConfig[] = [
+  { key: "nama_mempelai_pria", label: "Nama mempelai pria", type: "text", required: true },
+  { key: "nama_mempelai_wanita", label: "Nama mempelai wanita", type: "text", required: true },
+  { key: "tanggal_acara", label: "Tanggal acara", type: "date", required: true },
+  { key: "lokasi_acara", label: "Lokasi acara", type: "textarea", required: true },
+];
+
+function initialInvitationConfig(product?: Product) {
+  const parsed = digitalInvitationConfigSchema.safeParse(
+    product?.metadata.digitalInvitation
+  );
+  return parsed.success
+    ? parsed.data
+    : { demoUrl: "", fields: DEFAULT_INVITATION_FIELDS };
+}
 
 function initialVariants(product?: Product): VariantRow[] {
   return (product?.variants ?? []).map((variant) => ({
@@ -47,6 +73,9 @@ export function ProductForm({
 }) {
   const [kind, setKind] = useState(product?.kind ?? "snack");
   const [variants, setVariants] = useState<VariantRow[]>(initialVariants(product));
+  const [invitationConfig, setInvitationConfig] = useState(() =>
+    initialInvitationConfig(product)
+  );
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? "");
   const [imageUploading, setImageUploading] = useState(false);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -105,6 +134,33 @@ export function ProductForm({
     ]);
   }
 
+  function addInvitationField() {
+    setInvitationConfig((current) => ({
+      ...current,
+      fields: [
+        ...current.fields,
+        {
+          key: `field_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          label: "",
+          type: "text",
+          required: false,
+        },
+      ],
+    }));
+  }
+
+  function updateInvitationField(
+    index: number,
+    patch: Partial<InvitationFieldConfig>
+  ) {
+    setInvitationConfig((current) => ({
+      ...current,
+      fields: current.fields.map((field, fieldIndex) =>
+        fieldIndex === index ? { ...field, ...patch } : field
+      ),
+    }));
+  }
+
   function updateVariantPrice(
     index: number,
     key: keyof PrintRateTiers,
@@ -135,6 +191,11 @@ export function ProductForm({
     <form action={saveProductFormAction} className="space-y-4">
       {product && <input type="hidden" name="id" value={product.id} />}
       <input type="hidden" name="variantsJson" value={JSON.stringify(variants)} />
+      <input
+        type="hidden"
+        name="invitationFieldsJson"
+        value={JSON.stringify(invitationConfig.fields)}
+      />
 
       <section className="admin-card p-4 sm:p-5">
         <h2 className="text-sm font-extrabold text-ink-900">Informasi produk</h2>
@@ -155,10 +216,11 @@ export function ProductForm({
               name="kind"
               className="admin-input"
               value={kind}
-              onChange={(e) => setKind(e.target.value as "printing" | "snack")}
+              onChange={(e) => setKind(e.target.value as ProductKind)}
             >
               <option value="snack">Camilan</option>
               <option value="printing">Percetakan</option>
+              <option value="digital_invitation">Undangan digital</option>
             </select>
           </div>
           <div>
@@ -226,6 +288,139 @@ export function ProductForm({
         </div>
       </section>
 
+      {kind === "digital_invitation" && (
+        <section className="admin-card space-y-3 p-4 sm:p-5">
+          <div>
+            <h2 className="text-sm font-extrabold text-ink-900">
+              Demo & form biodata
+            </h2>
+            <p className="hint">
+              Tautan demo ditampilkan di halaman produk. Kolom di bawah menjadi
+              form yang wajib/opsional diisi pelanggan sebelum masuk keranjang.
+            </p>
+          </div>
+          <div>
+            <label className="admin-label" htmlFor="invitation-demo-url">
+              Link demo undangan
+            </label>
+            <input
+              id="invitation-demo-url"
+              name="invitationDemoUrl"
+              type="url"
+              className="admin-input"
+              value={invitationConfig.demoUrl}
+              onChange={(event) =>
+                setInvitationConfig((current) => ({
+                  ...current,
+                  demoUrl: event.target.value,
+                }))
+              }
+              placeholder="https://contoh-undangan.com/demo"
+              maxLength={500}
+              required
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="admin-label">Kolom biodata pelanggan</p>
+              <p className="hint">Maksimal 30 kolom per template.</p>
+            </div>
+            <button
+              type="button"
+              onClick={addInvitationField}
+              className="btn btn-outline btn-sm"
+              disabled={invitationConfig.fields.length >= 30}
+            >
+              <Plus className="h-3.5 w-3.5" /> Tambah kolom
+            </button>
+          </div>
+          <div className="space-y-2">
+            {invitationConfig.fields.map((field, index) => (
+              <div
+                key={field.key}
+                className="grid gap-2 rounded-xl border border-ink-100 p-3 sm:grid-cols-[1fr_1.2fr_0.8fr_auto_auto]"
+              >
+                <label className="text-[0.68rem] font-semibold text-ink-600">
+                  ID kolom
+                  <input
+                    className="admin-input mt-1"
+                    value={field.key}
+                    onChange={(event) =>
+                      updateInvitationField(index, { key: event.target.value })
+                    }
+                    pattern="[a-z][a-z0-9_]{0,39}"
+                    maxLength={40}
+                    required
+                  />
+                </label>
+                <label className="text-[0.68rem] font-semibold text-ink-600">
+                  Label untuk pelanggan
+                  <input
+                    className="admin-input mt-1"
+                    value={field.label}
+                    onChange={(event) =>
+                      updateInvitationField(index, { label: event.target.value })
+                    }
+                    minLength={2}
+                    maxLength={80}
+                    required
+                  />
+                </label>
+                <label className="text-[0.68rem] font-semibold text-ink-600">
+                  Jenis input
+                  <select
+                    className="admin-input mt-1"
+                    value={field.type}
+                    onChange={(event) =>
+                      updateInvitationField(index, {
+                        type: event.target.value as InvitationFieldType,
+                      })
+                    }
+                  >
+                    <option value="text">Teks</option>
+                    <option value="textarea">Teks panjang</option>
+                    <option value="date">Tanggal</option>
+                    <option value="time">Waktu</option>
+                    <option value="email">Email</option>
+                    <option value="tel">Nomor telepon</option>
+                    <option value="url">Tautan</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-1.5 text-[0.68rem] font-bold text-ink-600">
+                  <input
+                    type="checkbox"
+                    checked={field.required}
+                    onChange={(event) =>
+                      updateInvitationField(index, {
+                        required: event.target.checked,
+                      })
+                    }
+                    className="h-4 w-4 accent-brand-600"
+                  />
+                  Wajib
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setInvitationConfig((current) => ({
+                      ...current,
+                      fields: current.fields.filter(
+                        (_, fieldIndex) => fieldIndex !== index
+                      ),
+                    }))
+                  }
+                  className="flex h-8 w-8 items-center justify-center self-center rounded-lg text-ink-400 hover:bg-red-50 hover:text-red-600"
+                  aria-label={`Hapus kolom ${field.label || index + 1}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="admin-card p-4 sm:p-5">
         <h2 className="text-sm font-extrabold text-ink-900">Harga & stok</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -243,8 +438,14 @@ export function ProductForm({
           </div>
           <div>
             <label className="admin-label" htmlFor="product-stock">Stok</label>
-            <input id="product-stock" name="stock" type="number" className="admin-input" defaultValue={product?.stock ?? 0} min={0} disabled={variants.length > 0} />
-            <p className="hint">{variants.length > 0 ? "Stok dihitung dari varian." : "Stok produk tanpa varian."}</p>
+            <input id="product-stock" name="stock" type="number" className="admin-input" defaultValue={product?.stock ?? 0} min={0} disabled={variants.length > 0 || kind === "digital_invitation"} />
+            <p className="hint">
+              {kind === "digital_invitation"
+                ? "Produk digital tidak dibatasi stok."
+                : variants.length > 0
+                  ? "Stok dihitung dari varian."
+                  : "Stok produk tanpa varian."}
+            </p>
           </div>
           <div>
             <label className="admin-label" htmlFor="product-min">Minimal order</label>
