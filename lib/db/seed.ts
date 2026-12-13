@@ -8,7 +8,7 @@ type SeedProduct = {
   slug: string;
   name: string;
   description: string;
-  kind: "printing" | "snack";
+  kind: "printing" | "snack" | "digital_invitation";
   categorySlug: string;
   price: number;
   compareAtPrice?: number;
@@ -41,6 +41,7 @@ const CATEGORIES = [
   ["cat-camilan", "camilan", "Camilan", "snack", "Cookie", 11],
   ["cat-camilan-pedas", "camilan-pedas", "Camilan Pedas", "snack", "Flame", 12],
   ["cat-kue", "kue-kering", "Kue Kering", "snack", "CakeSlice", 13],
+  ["cat-undangan-digital", "undangan-digital", "Undangan Digital", "digital_invitation", "Mail", 14],
 ] as const;
 
 const PRINT_OPTIONS = {
@@ -113,6 +114,35 @@ const PRODUCTS: SeedProduct[] = [
         colors: ["Berwarna"],
         sides: ["1 sisi", "2 sisi"],
         finishings: ["Tanpa finishing", "Emboss", "Laminating"],
+      },
+    },
+  },
+  {
+    id: "prd-undangan-digital",
+    slug: "undangan-pernikahan-digital",
+    name: "Undangan Pernikahan Digital",
+    description:
+      "DEMO — Undangan pernikahan digital dengan tautan demo dan form biodata acara. Isi detail mempelai dan acara setelah memilih produk.",
+    kind: "digital_invitation",
+    categorySlug: "undangan-digital",
+    price: 75000,
+    costPrice: 25000,
+    unit: "undangan",
+    imageUrl: "/images/products/undangan.svg",
+    stock: 0,
+    featured: true,
+    metadata: {
+      demo: true,
+      digitalInvitation: {
+        demoUrl: "https://example.com/demo-undangan-pernikahan",
+        fields: [
+          { key: "nama_mempelai_pria", label: "Nama mempelai pria", type: "text", required: true },
+          { key: "nama_mempelai_wanita", label: "Nama mempelai wanita", type: "text", required: true },
+          { key: "tanggal_akad", label: "Tanggal akad", type: "date", required: true },
+          { key: "waktu_akad", label: "Waktu akad", type: "time", required: true },
+          { key: "lokasi_acara", label: "Lokasi acara", type: "textarea", required: true },
+          { key: "link_maps", label: "Link Google Maps", type: "url", required: false },
+        ],
       },
     },
   },
