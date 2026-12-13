@@ -278,7 +278,12 @@ export function ProductDetailClient({
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+    <div
+      className={cn(
+        "grid gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12",
+        isDigitalInvitation && "digital-invitation-product"
+      )}
+    >
       <div>
         <div className="surface relative aspect-[4/3] overflow-hidden bg-brand-50">
           {product.imageUrl ? (
@@ -310,7 +315,13 @@ export function ProductDetailClient({
               ? ["Proses digital", "Isi biodata undangan"]
               : ["Ambil / kirim", "Pilih saat checkout"],
           ].map(([title, sub]) => (
-            <div key={title} className="rounded-xl border border-ink-100 bg-white p-3">
+            <div
+              key={title}
+              className={cn(
+                "rounded-xl border border-ink-100 bg-white p-3",
+                isDigitalInvitation && "digital-invitation-benefit"
+              )}
+            >
               <p className="text-xs font-extrabold text-ink-800">{title}</p>
               <p className="mt-0.5 text-[0.65rem] text-ink-500">{sub}</p>
             </div>
@@ -319,7 +330,12 @@ export function ProductDetailClient({
       </div>
 
       <div>
-        <p className="eyebrow">
+        <p
+          className={cn(
+            "eyebrow",
+            isDigitalInvitation && "digital-invitation-eyebrow"
+          )}
+        >
           {isDigitalInvitation
             ? "Undangan digital"
             : product.kind === "printing"
@@ -334,7 +350,12 @@ export function ProductDetailClient({
         </p>
 
         <div className="mt-5 flex flex-wrap items-end gap-3">
-          <p className="text-2xl font-extrabold text-ink-950">
+          <p
+            className={cn(
+              "text-2xl font-extrabold text-ink-950",
+              isDigitalInvitation && "digital-invitation-price"
+            )}
+          >
             {formatIDR(displayedUnitPrice)}
             <span className="ml-1 text-xs font-semibold text-ink-400">
               /{printRates ? "halaman (mulai dari)" : product.unit}
@@ -348,7 +369,8 @@ export function ProductDetailClient({
           <span
             className={cn(
               "chip",
-              stock > 0 ? "chip-green" : "chip-red"
+              stock > 0 ? "chip-green" : "chip-red",
+              isDigitalInvitation && "digital-invitation-availability"
             )}
           >
             {isDigitalInvitation
@@ -359,7 +381,12 @@ export function ProductDetailClient({
           </span>
         </div>
 
-        <div className="mt-6 space-y-5 rounded-2xl border border-ink-100 bg-white p-4 sm:p-5">
+        <div
+          className={cn(
+            "mt-6 space-y-5 rounded-2xl border border-ink-100 bg-white p-4 sm:p-5",
+            isDigitalInvitation && "digital-invitation-form"
+          )}
+        >
           {isDigitalInvitation && (
             <div className="space-y-3">
               {invitationConfig?.demoUrl && (
@@ -367,7 +394,7 @@ export function ProductDetailClient({
                   href={invitationConfig.demoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn btn-outline w-full"
+                  className="btn btn-outline w-full digital-invitation-demo"
                 >
                   Lihat demo undangan
                 </a>
@@ -751,7 +778,10 @@ export function ProductDetailClient({
                 uploading ||
                 (isDigitalInvitation && !invitationConfig)
               }
-              className="btn btn-primary min-w-44 flex-1 sm:flex-none"
+              className={cn(
+                "btn btn-primary min-w-44 flex-1 sm:flex-none",
+                isDigitalInvitation && "digital-invitation-submit"
+              )}
             >
               <ShoppingBag className="h-4 w-4" />
               {stock <= 0
@@ -763,7 +793,12 @@ export function ProductDetailClient({
           </div>
 
           {added && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800">
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-semibold text-emerald-800",
+                isDigitalInvitation && "digital-invitation-added"
+              )}
+            >
               <CheckCircle2 className="h-4 w-4" />
               Ditambahkan ke keranjang.
               <Link href="/keranjang" className="ml-auto underline">

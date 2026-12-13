@@ -60,18 +60,23 @@ export default async function ProductPage({
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
+  const isDigitalInvitation = product.kind === "digital_invitation";
   const related = (await getProducts({ kind: product.kind, limit: 5 }))
     .filter((item) => item.id !== product.id)
     .slice(0, 4);
   const invitationConfig =
-    product.kind === "digital_invitation"
+    isDigitalInvitation
       ? digitalInvitationConfigSchema.safeParse(
           product.metadata.digitalInvitation
         )
       : null;
 
   return (
-    <div className="container-page py-6 sm:py-10">
+    <div
+      className={`container-page py-6 sm:py-10${
+        isDigitalInvitation ? " digital-invitation-page" : ""
+      }`}
+    >
       <nav className="flex flex-wrap items-center gap-1 text-[0.7rem] font-semibold text-ink-400" aria-label="Breadcrumb">
         <Link href="/" className="hover:text-brand-700">Beranda</Link>
         <ChevronRight className="h-3 w-3" />
@@ -97,8 +102,12 @@ export default async function ProductPage({
         />
       </div>
 
-      <div className="mt-6 grid gap-2 sm:grid-cols-3">
-        {(product.kind === "digital_invitation"
+      <div
+        className={`mt-6 grid gap-2 sm:grid-cols-3${
+          isDigitalInvitation ? " digital-invitation-trust" : ""
+        }`}
+      >
+        {(isDigitalInvitation
           ? [
               ["Pesanan tercatat", "Disimpan sebelum WhatsApp dibuka", ShieldCheck],
               ["Isi biodata", "Diteruskan ke admin untuk diproses", ShieldCheck],
@@ -129,7 +138,10 @@ export default async function ProductPage({
             <h2 className="text-xl font-extrabold text-ink-950">
               Produk {PRODUCT_KIND_LABEL[product.kind].toLowerCase()} lainnya
             </h2>
-            <Link href={`/katalog?jenis=${product.kind}`} className="text-xs font-bold text-brand-700 hover:underline">
+            <Link
+              href={`/katalog?jenis=${product.kind}`}
+              className="text-xs font-bold text-brand-700 hover:underline"
+            >
               Lihat semua
             </Link>
           </div>

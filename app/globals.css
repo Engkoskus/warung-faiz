@@ -591,3 +591,147 @@
     color: #fde68a;
   }
 }
+
+.digital-invitation-page {
+  --invitation-ivory: #fbf8f3;
+  --invitation-lilac: #eee8f5;
+  --invitation-sage: #edf2eb;
+  --invitation-sage-deep: #5d765f;
+  --invitation-plum: #665080;
+  --invitation-gold: #b59a6b;
+  position: relative;
+  isolation: isolate;
+}
+
+.digital-invitation-page::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  background: var(--invitation-ivory);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.digital-invitation-page nav[aria-label="Breadcrumb"] {
+  color: #83768a;
+}
+
+.digital-invitation-page nav[aria-label="Breadcrumb"] a:hover,
+.digital-invitation-page section a {
+  color: var(--invitation-plum);
+}
+
+.digital-invitation-product {
+  color: #30262b;
+}
+
+.digital-invitation-product h1 {
+  color: #3e3547;
+}
+
+.digital-invitation-product > div:first-child > .surface {
+  border-color: #e5deeb;
+  border-radius: 1.65rem;
+  background: linear-gradient(
+    135deg,
+    var(--invitation-lilac),
+    #f7f3f8 58%,
+    var(--invitation-sage)
+  );
+  box-shadow: 0 18px 48px -28px rgba(67, 48, 77, 0.4);
+}
+
+.digital-invitation-product > div:first-child > .surface > div {
+  color: var(--invitation-plum);
+}
+
+.digital-invitation-product .digital-invitation-benefit {
+  border-color: #dce6d9;
+  background: linear-gradient(155deg, #fff 30%, var(--invitation-sage));
+}
+
+.digital-invitation-product .digital-invitation-benefit p:first-child {
+  color: var(--invitation-sage-deep);
+}
+
+.digital-invitation-product .digital-invitation-eyebrow,
+.digital-invitation-product .digital-invitation-price {
+  color: var(--invitation-plum);
+}
+
+.digital-invitation-product .digital-invitation-availability {
+  background: var(--invitation-sage);
+  color: var(--invitation-sage-deep);
+}
+
+.digital-invitation-product .digital-invitation-form {
+  border-color: #e5deeb;
+  border-radius: 1.35rem;
+  background: linear-gradient(180deg, #fffdfa, #fff);
+  box-shadow: 0 14px 36px -30px rgba(67, 48, 77, 0.42);
+}
+
+.digital-invitation-product .digital-invitation-demo {
+  border-color: #d6c8e2;
+  color: var(--invitation-plum);
+}
+
+.digital-invitation-product .digital-invitation-demo:hover {
+  border-color: #bba8cf;
+  background: var(--invitation-lilac);
+  color: #513c69;
+}
+
+.digital-invitation-product .label {
+  color: #5f4b73;
+}
+
+.digital-invitation-product .hint {
+  color: #766b7d;
+}
+
+.digital-invitation-product .input {
+  border-color: #e2dce8;
+  background: #fffdfa;
+}
+
+.digital-invitation-product .input:focus {
+  border-color: #a895be;
+  box-shadow: 0 0 0 3px var(--invitation-lilac);
+}
+
+.digital-invitation-product .digital-invitation-submit {
+  border-color: var(--invitation-plum);
+  background: var(--invitation-plum);
+  color: #fff;
+  box-shadow: 0 10px 24px -12px rgba(102, 80, 128, 0.75);
+}
+
+.digital-invitation-product .digital-invitation-submit:hover {
+  border-color: #57416f;
+  background: #57416f;
+}
+
+.digital-invitation-product .digital-invitation-added {
+  background: var(--invitation-sage);
+  color: var(--invitation-sage-deep);
+}
+
+.digital-invitation-page .digital-invitation-trust > div {
+  border-color: #e5deeb;
+  background: #fffdfa;
+}
+
+.digital-invitation-page .digital-invitation-trust svg {
+  color: var(--invitation-plum);
+}
+
+.digital-invitation-page .digital-invitation-trust p:first-child {
+  color: #5f4b73;
+}
+
+.digital-invitation-page :focus-visible {
+  outline-color: rgba(102, 80, 128, 0.5);
+}
