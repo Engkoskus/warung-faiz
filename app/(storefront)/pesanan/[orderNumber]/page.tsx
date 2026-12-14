@@ -302,16 +302,53 @@ export default async function OrderDetailPage({
                       Terverifikasi: {formatIDR(order.paidAmount)}
                     </p>
                   ) : null}
-                  {gatewayPayment?.gatewayRedirectUrl && (
-                    <a
-                      href={gatewayPayment.gatewayRedirectUrl}
-                      className="btn btn-primary mt-2 w-full"
-                    >
-                      Lanjutkan pembayaran
-                    </a>
-                  )}
                 </div>
               </div>
+              {order.paymentStatus !== "paid" && order.status !== "DIBATALKAN" && (
+                <div className="space-y-2.5 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+                  <p className="font-extrabold text-ink-900">
+                    Panduan Pembayaran
+                  </p>
+                  {settings.qrisImageUrl && (
+                    <div className="rounded-lg border border-ink-100 bg-white p-2.5 text-center">
+                      <p className="mb-1.5 text-[0.7rem] font-bold text-ink-700">
+                        Scan QRIS E-Wallet / M-Banking
+                      </p>
+                      <img
+                        src={settings.qrisImageUrl}
+                        alt="QRIS Warung Faiz"
+                        className="mx-auto max-h-48 w-auto rounded-md object-contain"
+                      />
+                    </div>
+                  )}
+                  {settings.bankAccountNumber && (
+                    <div className="rounded-lg border border-ink-100 bg-white p-2.5">
+                      <p className="text-[0.68rem] font-bold text-ink-500">
+                        Transfer Rekening {settings.bankName ?? "Bank"}
+                      </p>
+                      <p className="mt-0.5 text-sm font-extrabold tracking-wide text-ink-900">
+                        {settings.bankAccountNumber}
+                      </p>
+                      {settings.bankAccountName && (
+                        <p className="text-[0.7rem] text-ink-600">
+                          a.n. {settings.bankAccountName}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  {(order.shippingMethod === "pickup" || order.paymentMethod === "cash") && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-[0.7rem] text-emerald-900">
+                      <p className="font-bold">Bayar di Toko saat Ambil Pesanan</p>
+                      <p className="mt-0.5 leading-relaxed">
+                        Anda juga dapat membayar langsung secara tunai atau scan QRIS di kasir Warung Faiz saat mengambil pesanan.
+                      </p>
+                    </div>
+                  )}
+                  <p className="text-[0.68rem] leading-relaxed text-ink-600">
+                    Setelah melakukan transfer atau scan QRIS, kirimkan bukti pembayaran ke WhatsApp admin melalui tombol di bawah.
+                  </p>
+                </div>
+              )}
               {order.notes && (
                 <div className="rounded-lg bg-ink-50 px-2.5 py-2">
                   <p className="font-bold text-ink-700">Catatan pesanan</p>
