@@ -386,18 +386,33 @@ export function PrintServiceOrderForm({
               role="status"
               className={
                 segment === "teacher" && estimate.subtotal < 500_000
-                  ? "rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950"
-                  : "rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950"
+                  ? "rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 text-xs text-emerald-950 shadow-sm"
+                  : "rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-xs text-amber-950 shadow-md"
               }
             >
-              <p className="font-bold">
-                {segment === "teacher"
-                  ? estimate.subtotal >= 500_000
-                    ? "Status: Mitra Guru (Pesanan ≥ Rp500.000)"
-                    : "Status: Mitra Guru Terverifikasi"
-                  : "Info Pesanan Besar (≥ Rp100.000)"}
-              </p>
-              <p className="mt-1 leading-relaxed">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={
+                    segment === "teacher" && estimate.subtotal < 500_000
+                      ? "rounded-full bg-emerald-600 px-2.5 py-0.5 text-[0.7rem] font-extrabold uppercase tracking-wide text-white"
+                      : "rounded-full bg-amber-600 px-2.5 py-0.5 text-[0.7rem] font-extrabold uppercase tracking-wide text-white"
+                  }
+                >
+                  {segment === "teacher"
+                    ? estimate.subtotal >= 500_000
+                      ? "Wajib DP 30%"
+                      : "Bebas DP"
+                    : "Wajib DP 50%"}
+                </span>
+                <p className="text-sm font-extrabold">
+                  {segment === "teacher"
+                    ? estimate.subtotal >= 500_000
+                      ? "Mitra Guru (Pesanan ≥ Rp500.000)"
+                      : "Mitra Guru Terverifikasi"
+                    : "Info Pesanan Besar (≥ Rp100.000)"}
+                </p>
+              </div>
+              <p className="mt-2 leading-relaxed">
                 {segment === "teacher"
                   ? estimate.subtotal >= 500_000
                     ? `Terima kasih sudah memesan di Warung Faiz. Untuk pesanan dalam jumlah sangat besar (≥ Rp500.000), diperlukan DP ringan 30% (${formatIDR(Math.ceil(estimate.subtotal * 0.3))}) untuk mengamankan stok kertas setelah file dicek admin. Sisa pembayaran dilunasi saat dokumen diambil atau diantar.`
@@ -408,7 +423,17 @@ export function PrintServiceOrderForm({
           )}
           <p aria-live="polite" className="text-sm text-red-700">{error}</p>
           <button type="submit" className="btn btn-primary w-full" disabled={busy || fileBusy || (segment === "student" && (!uploadId || !automaticAnalysis))}>
-            {busy ? "Menyimpan pesanan…" : segment === "student" && !automaticAnalysis ? "Unggah file untuk menghitung harga" : "Pesan Cetak Sekarang"}
+            {busy
+              ? "Menyimpan pesanan…"
+              : segment === "student" && !automaticAnalysis
+                ? "Unggah file untuk menghitung harga"
+                : estimate.subtotal >= 100_000
+                  ? segment === "teacher"
+                    ? estimate.subtotal >= 500_000
+                      ? "Pesan Cetak Sekarang (DP 30%)"
+                      : "Pesan Cetak Sekarang (Bebas DP)"
+                    : "Pesan Cetak Sekarang (Wajib DP 50%)"
+                  : "Pesan Cetak Sekarang"}
           </button>
         </>
       )}

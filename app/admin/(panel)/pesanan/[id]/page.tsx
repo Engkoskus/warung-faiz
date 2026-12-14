@@ -30,6 +30,7 @@ import {
 } from "@/lib/constants";
 import type { OrderStatus } from "@/lib/types";
 import { formatDateTime, formatIDR } from "@/lib/utils";
+import { buildWhatsAppLink } from "@/lib/orders/helpers";
 import { Banner, PageHeader, StatusBadge } from "@/components/admin/ui";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,30 @@ export default async function AdminOrderDetailPage({
   const history = order.history ?? [];
   const remaining = Math.max(0, order.total - (order.paidAmount ?? 0));
   const statusOptions = allowedStatusesFor(order.orderType);
+  const dpAmount = Math.ceil(order.total * 0.5);
+  const dpRemaining = Math.max(0, order.total - dpAmount);
+  const dpRequestUrl = order.customerWhatsapp
+    ? buildWhatsAppLink(
+        order.customerWhatsapp,
+        [
+          `Halo Kak ${order.customerName}, terima kasih sudah memesan di Warung Faiz 🙏`,
+          `File pesanan nomor *${order.orderNumber}* sudah kami cek dan siap diproses.`,
+          "",
+          "Berikut rincian pastinya:",
+          `• Total Biaya: ${formatIDR(order.total)}`,
+          `• DP 50% (untuk kunci antrean & bahan cetak): ${formatIDR(dpAmount)}`,
+          `• Sisa Pelunasan (saat diambil/diantar): ${formatIDR(dpRemaining)}`,
+          "",
+          "Silakan transfer DP ke rekening/QRIS Warung Faiz dan kirimkan buktinya ya Kak agar langsung kami prioritaskan cetaknya. Terima kasih! 😊",
+        ].join("\n"),
+      )
+    : null;
+  const dpConfirmedUrl = order.customerWhatsapp
+    ? buildWhatsAppLink(
+        order.customerWhatsapp,
+        `Halo Kak ${order.customerName}, DP untuk pesanan *${order.orderNumber}* sudah kami terima ya 🙏\nStatus pesanan sudah kami *Konfirmasi* dan langsung masuk antrean cetak. Nanti kalau sudah selesai, kami kabari lagi ya Kak! 😊`,
+      )
+    : null;
 
   return (
     <div>
@@ -75,6 +100,26 @@ export default async function AdminOrderDetailPage({
               <Printer className="h-3.5 w-3.5" />
               Cetak Struk
             </Link>
+            {dpRequestUrl && (
+              <a
+                href={dpRequestUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-wa btn-sm"
+              >
+                Kirim Tagihan DP (WA)
+              </a>
+            )}
+            {dpConfirmedUrl && (
+              <a
+                href={dpConfirmedUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-outline btn-sm"
+              >
+                Kabari DP Diterima (WA)
+              </a>
+            )}
           </div>
         }
       />
