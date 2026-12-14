@@ -159,15 +159,20 @@ export async function saveProductFormAction(formData: FormData): Promise<void> {
     minOrder: num(formData, "minOrder", 1),
     isActive: bool(formData, "isActive"),
     isFeatured: bool(formData, "isFeatured"),
-    metadata:
-      kind === "digital_invitation"
+    metadata: {
+      ...(kind === "digital_invitation"
         ? {
             digitalInvitation: {
               demoUrl: str(formData, "invitationDemoUrl"),
               fields: invitationFields,
             },
           }
-        : undefined,
+        : {}),
+      dpPolicy:
+        str(formData, "dpPolicy") === "always" || str(formData, "dpPolicy") === "none"
+          ? str(formData, "dpPolicy")
+          : "default",
+    },
     variants,
   });
   if (!parsed.success) {

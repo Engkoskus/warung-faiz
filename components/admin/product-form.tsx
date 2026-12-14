@@ -455,6 +455,24 @@ export function ProductForm({
             <label className="admin-label" htmlFor="product-sku">SKU</label>
             <input id="product-sku" name="sku" className="admin-input" defaultValue={product?.sku ?? ""} maxLength={60} />
           </div>
+          <div className="sm:col-span-2">
+            <label className="admin-label" htmlFor="product-dp-policy">Pengaturan DP</label>
+            <select
+              id="product-dp-policy"
+              name="dpPolicy"
+              className="admin-input"
+              defaultValue={
+                product?.metadata?.dpPolicy === "always" || product?.metadata?.dpPolicy === "none"
+                  ? product.metadata.dpPolicy
+                  : "default"
+              }
+            >
+              <option value="default">Ikuti aturan toko (Wajib DP 50% jika total ≥ Rp100.000)</option>
+              <option value="always">Selalu wajib DP 50% (berapa pun nominalnya)</option>
+              <option value="none">Bebas DP (boleh bayar di tempat / COD)</option>
+            </select>
+            <p className="hint">Atur apakah produk ini memerlukan DP saat pelanggan checkout.</p>
+          </div>
         </div>
         <div className="mt-3 flex flex-wrap gap-4">
           <label className="flex items-center gap-2 text-xs font-bold text-ink-700">

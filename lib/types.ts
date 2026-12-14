@@ -1,6 +1,7 @@
 import type { InvitationAnswer } from "@/lib/invitations/schema";
 
 export type ProductKind = "printing" | "snack" | "digital_invitation";
+export type DpPolicy = "default" | "always" | "none";
 export type OrderType = ProductKind | "mixed";
 export type CustomerSegment = "general" | "teacher" | "student";
 export type ShippingMethod = "pickup" | "delivery";
@@ -53,6 +54,7 @@ export interface Category {
   name: string;
   description: string | null;
   kind: ProductKind;
+  dpPolicy?: DpPolicy;
   icon: string;
   imageUrl: string | null;
   sortOrder: number;
@@ -82,6 +84,7 @@ export interface Product {
   name: string;
   description: string;
   kind: ProductKind;
+  dpPolicy?: DpPolicy;
   categoryId: string;
   categoryName?: string;
   categorySlug?: string;
@@ -139,6 +142,7 @@ export interface CartLine {
   slug: string;
   name: string;
   kind: ProductKind;
+  dpPolicy?: DpPolicy;
   imageUrl: string | null;
   unit: string;
   basePrice: number;

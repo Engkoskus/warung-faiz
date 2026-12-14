@@ -72,6 +72,10 @@ export function CheckoutForm({
   const [result, setResult] = useState<CheckoutResult | null>(null);
 
   const hasPrinting = items.some((item) => item.kind === "printing");
+  const requiresDp =
+    items.some((item) => item.dpPolicy === "always") ||
+    (items.some((item) => (item.dpPolicy ?? "default") === "default" && item.kind === "printing") &&
+      subtotal >= 100_000);
   const hasPhysicalItems = items.some(
     (item) => item.kind !== "digital_invitation"
   );
@@ -591,7 +595,7 @@ export function CheckoutForm({
             <dd className="font-extrabold text-brand-700">{formatIDR(total)}</dd>
           </div>
         </dl>
-        {hasPrinting && subtotal >= 100_000 && (
+        {requiresDp && (
           <div
             role="status"
             className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950 shadow-md"
@@ -600,12 +604,12 @@ export function CheckoutForm({
               <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-wide text-white">
                 Wajib DP 50%
               </span>
-              <p className="font-extrabold">Info Pesanan Besar (≥ Rp100.000)</p>
+              <p className="font-extrabold">Info Pesanan DP</p>
             </div>
             <p className="mt-1.5 leading-relaxed">
-              Pesanan percetakan Anda memerlukan{" "}
+              Pesanan Anda memerlukan{" "}
               <strong>DP 50% ({formatIDR(Math.ceil(subtotal * 0.5))})</strong>{" "}
-              setelah file dicek dan dikonfirmasi oleh admin. Sisa pembayaran
+              setelah pesanan dicek dan dikonfirmasi oleh admin. Sisa pembayaran
               dilunasi saat pesanan diambil atau diantar.
             </p>
           </div>
@@ -627,7 +631,7 @@ export function CheckoutForm({
             </>
           ) : (
             <>
-              {hasPrinting && subtotal >= 100_000
+              {requiresDp
                 ? "Simpan & lanjut WhatsApp (Wajib DP 50%)"
                 : "Simpan & lanjut WhatsApp"}{" "}
               <ExternalLink className="h-4 w-4" />

@@ -252,6 +252,9 @@ export function ProductDetailClient({
         : undefined,
       note: note.trim() || undefined,
       stock,
+      dpPolicy: (product.metadata?.dpPolicy === "always" || product.metadata?.dpPolicy === "none"
+        ? product.metadata.dpPolicy
+        : "default") as "default" | "always" | "none",
     };
 
     if (uploads.length > 0) {
