@@ -59,6 +59,8 @@ export default async function AdminOrderDetailPage({
   const statusOptions = allowedStatusesFor(order.orderType);
   const dpAmount = Math.ceil(order.total * 0.5);
   const dpRemaining = Math.max(0, order.total - dpAmount);
+  const siteUrl = (process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+  const paymentPageUrl = `${siteUrl}/pesanan/${order.orderNumber}`;
   const dpRequestUrl = order.customerWhatsapp
     ? buildWhatsAppLink(
         order.customerWhatsapp,
@@ -71,7 +73,8 @@ export default async function AdminOrderDetailPage({
           `• DP 50% (untuk kunci antrean & bahan cetak): ${formatIDR(dpAmount)}`,
           `• Sisa Pelunasan (saat diambil/diantar): ${formatIDR(dpRemaining)}`,
           "",
-          "Silakan transfer DP ke rekening/QRIS Warung Faiz dan kirimkan buktinya ya Kak agar langsung kami prioritaskan cetaknya. Terima kasih! 😊",
+          `Silakan lakukan pembayaran DP melalui halaman pesanan berikut: ${paymentPageUrl}`,
+          "Jika sudah transfer, mohon kirimkan buktinya ya Kak agar langsung kami prioritaskan cetaknya. Terima kasih! 😊",
         ].join("\n"),
       )
     : null;
