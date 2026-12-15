@@ -38,8 +38,8 @@ const fieldError = (details: Record<string, string[]> | undefined, key: string) 
 
 const paymentMethods: { value: PaymentMethod; title: string }[] = [
   { value: "qris", title: "QRIS" },
-  { value: "va", title: "Virtual Account" },
-  { value: "cash", title: "Tunai saat ambil" },
+  { value: "transfer", title: "Transfer Bank" },
+  { value: "cash", title: "Tunai / Bayar di Toko" },
 ];
 
 export function CheckoutForm({
@@ -470,8 +470,7 @@ export function CheckoutForm({
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {paymentMethods.map(({ value, title }) => {
-              const disabled =
-                !midtransEnabled && (value === "qris" || value === "va");
+              const disabled = false;
               return (
                 <label
                   key={value}
