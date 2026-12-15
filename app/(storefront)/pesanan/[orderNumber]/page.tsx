@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getOrderByNumberCustomer } from "@/lib/data/orders";
 import { getStoreSettings } from "@/lib/data/catalog";
+import { QrisPayment } from "@/components/storefront/qris-payment";
 import { PaymentProofForm } from "@/components/storefront/payment-proof-form";
 import { ReorderButton } from "@/components/storefront/reorder-button";
 import { buildOrderWhatsAppMessage, buildWhatsAppLink } from "@/lib/orders/helpers";
@@ -316,17 +317,37 @@ export default async function OrderDetailPage({
                   <p className="font-extrabold text-ink-900">
                     Panduan Pembayaran
                   </p>
-                  {qrisImageUrl && order.paymentMethod !== "transfer" && (
-                    <div className="rounded-lg border border-ink-100 bg-white p-2.5 text-center">
-                      <p className="mb-1.5 text-[0.7rem] font-bold text-ink-700">
-                        Scan QRIS E-Wallet / M-Banking
-                      </p>
-                      <img
-                        src={qrisImageUrl}
-                        alt="QRIS Warung Faiz"
-                        className="mx-auto max-h-48 w-auto rounded-md object-contain"
-                      />
-                    </div>
+                  {qrisImageUrl && order.paymentMethod === "qris" ? (
+                    <QrisPayment
+                      imageUrl={qrisImageUrl}
+                      amount={order.total}
+                      amountLabel={formatIDR(order.total)}
+                      orderNumber={order.orderNumber}
+                      bank={
+                        settings.bankAccountNumber
+                          ? {
+                              name: settings.bankName ?? null,
+                              number: settings.bankAccountNumber,
+                              holder: settings.bankAccountName ?? null,
+                            }
+                          : null
+                      }
+                    />
+                  ) : (
+                    qrisImageUrl &&
+                    order.paymentMethod !== "transfer" && (
+                      <div className="rounded-lg border border-ink-100 bg-white p-2.5 text-center">
+                        <p className="mb-1.5 text-[0.7rem] font-bold text-ink-700">
+                          Scan QRIS E-Wallet / M-Banking
+                        </p>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={qrisImageUrl}
+                          alt="QRIS Warung Faiz"
+                          className="mx-auto max-h-48 w-auto rounded-md object-contain"
+                        />
+                      </div>
+                    )
                   )}
                   {settings.bankAccountNumber && order.paymentMethod !== "qris" && (
                     <div className="rounded-lg border border-ink-100 bg-white p-2.5">
