@@ -69,6 +69,7 @@ export default async function OrderDetailPage({
   const items = order.items ?? [];
   const message = buildOrderWhatsAppMessage({ ...order, items }, settings);
   const waUrl = buildWhatsAppLink(settings.whatsapp, message);
+  const qrisImageUrl = settings.qrisImageUrl || "/qris-warung-faiz.png";
   const fileQuery = `order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(token)}`;
 
   return (
@@ -306,13 +307,13 @@ export default async function OrderDetailPage({
                   <p className="font-extrabold text-ink-900">
                     Panduan Pembayaran
                   </p>
-                  {settings.qrisImageUrl && (
+                  {qrisImageUrl && (
                     <div className="rounded-lg border border-ink-100 bg-white p-2.5 text-center">
                       <p className="mb-1.5 text-[0.7rem] font-bold text-ink-700">
                         Scan QRIS E-Wallet / M-Banking
                       </p>
                       <img
-                        src={settings.qrisImageUrl}
+                        src={qrisImageUrl}
                         alt="QRIS Warung Faiz"
                         className="mx-auto max-h-48 w-auto rounded-md object-contain"
                       />
