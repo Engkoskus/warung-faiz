@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { getOrderByNumberCustomer } from "@/lib/data/orders";
 import { getStoreSettings } from "@/lib/data/catalog";
+import { PaymentProofForm } from "@/components/storefront/payment-proof-form";
 import { ReorderButton } from "@/components/storefront/reorder-button";
 import { buildOrderWhatsAppMessage, buildWhatsAppLink } from "@/lib/orders/helpers";
 import {
@@ -69,6 +70,14 @@ export default async function OrderDetailPage({
   const items = order.items ?? [];
   const message = buildOrderWhatsAppMessage({ ...order, items }, settings);
   const waUrl = buildWhatsAppLink(settings.whatsapp, message);
+  const needsOnlinePayment =
+    (order.paymentMethod === "qris" || order.paymentMethod === "transfer") &&
+    order.paymentStatus !== "paid" &&
+    order.status !== "DIBATALKAN";
+  const hasProof = (order.payments ?? []).some(
+    (payment) => Boolean(payment.proofFileId) && payment.status !== "rejected"
+  );
+  const confirmLocked = needsOnlinePayment && !hasProof;
   const qrisImageUrl = settings.qrisImageUrl || "/qris-warung-faiz.png";
   const fileQuery = `order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(token)}`;
 
@@ -307,7 +316,7 @@ export default async function OrderDetailPage({
                   <p className="font-extrabold text-ink-900">
                     Panduan Pembayaran
                   </p>
-                  {qrisImageUrl && (
+                  {qrisImageUrl && order.paymentMethod !== "transfer" && (
                     <div className="rounded-lg border border-ink-100 bg-white p-2.5 text-center">
                       <p className="mb-1.5 text-[0.7rem] font-bold text-ink-700">
                         Scan QRIS E-Wallet / M-Banking
@@ -319,7 +328,7 @@ export default async function OrderDetailPage({
                       />
                     </div>
                   )}
-                  {settings.bankAccountNumber && (
+                  {settings.bankAccountNumber && order.paymentMethod !== "qris" && (
                     <div className="rounded-lg border border-ink-100 bg-white p-2.5">
                       <p className="text-[0.68rem] font-bold text-ink-500">
                         Transfer Rekening {settings.bankName ?? "Bank"}
@@ -343,8 +352,17 @@ export default async function OrderDetailPage({
                     </div>
                   )}
                   <p className="text-[0.68rem] leading-relaxed text-ink-600">
-                    Setelah melakukan transfer atau scan QRIS, kirimkan bukti pembayaran ke WhatsApp admin melalui tombol di bawah.
+                    {needsOnlinePayment
+                      ? `Bayar tepat ${formatIDR(order.total)}, lalu unggah bukti pembayaran di bawah. Tombol hubungi admin aktif setelah bukti terkirim.`
+                      : "Setelah melakukan transfer atau scan QRIS, kirimkan bukti pembayaran ke WhatsApp admin melalui tombol di bawah."}
                   </p>
+                  {needsOnlinePayment && (
+                    <PaymentProofForm
+                      orderNumber={order.orderNumber}
+                      token={token}
+                      hasProof={hasProof}
+                    />
+                  )}
                 </div>
               )}
               {order.notes && (
@@ -367,14 +385,25 @@ export default async function OrderDetailPage({
             <div className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-50 px-2.5 py-2 text-[0.65rem] font-semibold text-emerald-800">
               <CheckCircle2 className="h-3.5 w-3.5" /> Pesanan sudah tersimpan
             </div>
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-wa mt-3 w-full"
-            >
-              <MessageCircle className="h-4 w-4" /> Hubungi admin
-            </a>
+            {confirmLocked ? (
+              <>
+                <button type="button" disabled className="btn btn-wa mt-3 w-full">
+                  <MessageCircle className="h-4 w-4" /> Hubungi admin
+                </button>
+                <p className="mt-2 text-center text-[0.65rem] font-semibold text-amber-700">
+                  Selesaikan pembayaran dan unggah bukti terlebih dahulu.
+                </p>
+              </>
+            ) : (
+              <a
+                href={waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-wa mt-3 w-full"
+              >
+                <MessageCircle className="h-4 w-4" /> Hubungi admin
+              </a>
+            )}
             <p className="mt-2 text-center text-[0.62rem] text-ink-400">
               Toko: {normalizeWhatsapp(settings.whatsapp)}
             </p>

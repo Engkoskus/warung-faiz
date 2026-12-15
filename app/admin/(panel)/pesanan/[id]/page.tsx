@@ -347,6 +347,16 @@ export default async function AdminOrderDetailPage({
                     <span className="chip chip-navy">{PAYMENT_RECORD_STATUS_LABEL[payment.status]}</span>
                   </div>
                   <p className="mt-0.5 text-ink-400">{formatDateTime(payment.createdAt)}{payment.reference ? ` · ${payment.reference}` : ""}</p>
+                  {payment.proofFileId && (
+                    <a
+                      href={`/api/files/${payment.proofFileId}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block font-bold text-brand-700 underline"
+                    >
+                      Lihat bukti pembayaran
+                    </a>
+                  )}
                   {payment.status === "pending" && (
                     <div className="mt-1.5 flex gap-1.5">
                       <form action={updatePaymentStatusAction}>

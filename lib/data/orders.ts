@@ -1271,3 +1271,63 @@ export async function listCustomerOrders(whatsapp: string): Promise<Order[]> {
   );
   return rows.map((row) => mapOrder(row));
 }
+
+
+export async function submitPaymentProof(
+  orderNumber: string,
+  token: string,
+  fileId: string
+): Promise<void> {
+  await withTransaction(async (tx) => {
+    const rows = await tx.query<Row>(
+      `select id, total, payment_method, payment_status, status, public_token
+       from orders where order_number = $1 limit 1`,
+      [orderNumber.trim().toUpperCase()]
+    );
+    const order = rows[0];
+    if (!order || !timingSafeStringEqual(String(order.publicToken), token)) {
+      throw new AppError("Pesanan tidak ditemukan.", 404);
+    }
+    const method = String(order.paymentMethod);
+    if (method !== "qris" && method !== "transfer") {
+      throw new AppError("Pesanan ini tidak memerlukan bukti pembayaran.", 400);
+    }
+    if (String(order.paymentStatus) === "paid" || String(order.status) === "DIBATALKAN") {
+      throw new AppError("Pesanan ini sudah tidak menunggu pembayaran.", 409);
+    }
+    const orderId = String(order.id);
+
+    const file = await tx.query<Row>(
+      "select id, order_id, mime_type from uploaded_files where id = $1 limit 1",
+      [fileId]
+    );
+    if (!file[0]) throw new AppError("File bukti tidak ditemukan. Unggah ulang.", 404);
+    if (file[0].orderId && String(file[0].orderId) !== orderId) {
+      throw new AppError("File tidak valid untuk pesanan ini.", 403);
+    }
+    if (!["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(String(file[0].mimeType))) {
+      throw new AppError("Bukti pembayaran harus berupa gambar atau PDF.", 400);
+    }
+    await tx.query("update uploaded_files set order_id = $1 where id = $2", [orderId, fileId]);
+
+    const pending = await tx.query<Row>(
+      `select id from payments
+       where order_id = $1 and status = 'pending' and method = $2
+       order by created_at desc limit 1`,
+      [orderId, method]
+    );
+    if (pending[0]) {
+      await tx.query(
+        "update payments set proof_file_id = $1, paid_at = now() where id = $2",
+        [fileId, String(pending[0].id)]
+      );
+    } else {
+      await tx.query(
+        `insert into payments
+          (id, order_id, amount, method, status, reference, proof_file_id, paid_at, notes)
+         values ($1,$2,$3,$4,'pending',null,$5,now(),'Bukti pembayaran dari pelanggan')`,
+        [randomUUID(), orderId, Number(order.total), method, fileId]
+      );
+    }
+  });
+}

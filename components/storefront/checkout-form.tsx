@@ -226,6 +226,10 @@ export function CheckoutForm({
         total: data.total ?? total,
       });
       clearCart();
+      if (paymentMethod === "qris" || paymentMethod === "transfer") {
+        window.location.assign(data.orderPath);
+        return;
+      }
       setResult({
         orderNumber: data.orderNumber,
         status: data.status ?? "MENUNGGU_KONFIRMASI",
