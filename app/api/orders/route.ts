@@ -1,10 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  createOrder,
-  createPendingGatewayPayment,
-  markGatewayPaymentFailed,
-  saveGatewayPaymentUrl,
-} from "@/lib/data/orders";
+import { createOrder } from "@/lib/data/orders";
 import { getStoreSettings } from "@/lib/data/catalog";
 import { buildOrderWhatsAppMessage, buildWhatsAppLink } from "@/lib/orders/helpers";
 import {
@@ -18,10 +13,6 @@ import { checkoutSchema } from "@/lib/validation";
 import { AppError } from "@/lib/errors";
 import { notifyAdminsOfNewOrder } from "@/lib/notifications/admin-push";
 import { notifyWhatsAppNewOrder } from "@/lib/notifications/whatsapp";
-import {
-  createMidtransTransaction,
-  getMidtransServerKey,
-} from "@/lib/payments/midtrans";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -57,42 +48,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const usesGateway =
-      parsed.data.paymentMethod === "qris" || parsed.data.paymentMethod === "va";
-    if (usesGateway) getMidtransServerKey();
-
     const created = await createOrder(parsed.data);
     const store = await getStoreSettings();
     const origin = new URL(request.url).origin;
     const orderPath = `/pesanan/${encodeURIComponent(created.orderNumber)}?token=${created.token}`;
     const orderPageUrl = `${origin}${orderPath}`;
     const adminOrderUrl = `${origin}/admin/pesanan/${encodeURIComponent(created.order.id)}`;
-    let paymentUrl: string | null = null;
-    if (usesGateway) {
-      const method = parsed.data.paymentMethod;
-      if (method !== "qris" && method !== "va") {
-        throw new AppError("Metode pembayaran tidak valid.");
-      }
-      await createPendingGatewayPayment(
-        created.order.id,
-        method,
-        created.orderNumber
-      );
-      try {
-        paymentUrl = await createMidtransTransaction({
-          orderNumber: created.orderNumber,
-          amount: created.order.total,
-          customerName: created.order.customerName,
-          customerPhone: created.order.customerWhatsapp,
-          paymentMethod: method,
-          finishUrl: orderPageUrl,
-        });
-        await saveGatewayPaymentUrl(created.orderNumber, paymentUrl);
-      } catch (error) {
-        await markGatewayPaymentFailed(created.orderNumber);
-        throw error;
-      }
-    }
     const message = buildOrderWhatsAppMessage(
       { ...created.order, items: created.order.items ?? [] },
       store,
@@ -119,7 +80,6 @@ export async function POST(request: NextRequest) {
         pointsToEarn: created.order.pointsToEarn,
         orderPath,
         whatsappUrl,
-        paymentUrl,
       },
       { status: 201, headers: { "Cache-Control": "no-store" } }
     );

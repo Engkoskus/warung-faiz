@@ -28,7 +28,6 @@ import {
   LOYALTY_REDEEM_STEP,
 } from "@/lib/loyalty/rules";
 import type { CheckoutInput } from "@/lib/validation";
-import type { GatewayPaymentMethod } from "@/lib/payments/midtrans";
 import {
   digitalInvitationConfigSchema,
   invitationResponsesSchema,
@@ -608,16 +607,6 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
     const pointsToEarn = pointsForSpend(netSubtotal);
     const shippingCost = shippingMethod === "delivery" ? deliveryFee : 0;
     const total = netSubtotal + shippingCost;
-    if (
-      (input.paymentMethod === "qris" || input.paymentMethod === "va") &&
-      total < 1
-    ) {
-      throw new AppError(
-        "Total pesanan harus lebih dari nol untuk pembayaran online.",
-        422,
-        "INVALID_PAYMENT_AMOUNT"
-      );
-    }
 
     let orderNumber = generateOrderNumber();
     for (let attempt = 0; attempt < 12; attempt += 1) {
@@ -1186,128 +1175,6 @@ export async function addPayment(
     await recalculatePaymentStatus(tx, orderId);
     const updated = await fetchOrderDetail(tx, { id: orderId }, true);
     return updated as Order;
-  });
-}
-
-export async function createPendingGatewayPayment(
-  orderId: string,
-  method: GatewayPaymentMethod,
-  gatewayOrderId: string
-): Promise<void> {
-  await withTransaction(async (tx) => {
-    const orders = await tx.query<Row>(
-      "select total from orders where id = $1 for update",
-      [orderId]
-    );
-    if (!orders[0]) throw new AppError("Pesanan tidak ditemukan.", 404);
-    const amount = Number(orders[0].total);
-    if (!Number.isSafeInteger(amount) || amount < 1) {
-      throw new AppError(
-        "Total pesanan tidak dapat diproses oleh payment gateway.",
-        422,
-        "INVALID_PAYMENT_AMOUNT"
-      );
-    }
-
-    const paymentId = randomUUID();
-    await tx.query(
-      `insert into payments
-        (id, order_id, amount, method, status, gateway_order_id, notes)
-       values ($1,$2,$3,$4,'pending',$5,'Midtrans Snap')`,
-      [paymentId, orderId, amount, method, gatewayOrderId]
-    );
-  });
-}
-
-export async function saveGatewayPaymentUrl(
-  gatewayOrderId: string,
-  redirectUrl: string
-): Promise<void> {
-  const sql = await getSql();
-  const rows = await sql.query<{ id: string }>(
-    `update payments set gateway_redirect_url = $2
-     where gateway_order_id = $1
-     returning id`,
-    [gatewayOrderId, redirectUrl]
-  );
-  if (!rows[0]) {
-    throw new AppError(
-      "Pembayaran tidak dapat disimpan ke pesanan.",
-      500,
-      "PAYMENT_PERSISTENCE_ERROR"
-    );
-  }
-}
-
-export async function markGatewayPaymentFailed(
-  gatewayOrderId: string
-): Promise<void> {
-  await withTransaction(async (tx) => {
-    const rows = await tx.query<Row>(
-      `update payments set status = 'rejected'
-       where gateway_order_id = $1 and status = 'pending'
-       returning order_id`,
-      [gatewayOrderId]
-    );
-    if (rows[0]) await recalculatePaymentStatus(tx, String(rows[0].orderId));
-  });
-}
-
-export async function applyMidtransNotification(input: {
-  gatewayOrderId: string;
-  transactionId?: string;
-  amount: number;
-  status: Payment["status"];
-}): Promise<void> {
-  await withTransaction(async (tx) => {
-    const rows = await tx.query<Row>(
-      `select p.id, p.order_id, p.amount, p.method, o.total
-       from payments p join orders o on o.id = p.order_id
-       where p.gateway_order_id = $1
-       for update of p`,
-      [input.gatewayOrderId]
-    );
-    const payment = rows[0];
-    if (!payment) {
-      throw new AppError(
-        "Transaksi Midtrans tidak ditemukan.",
-        404,
-        "PAYMENT_NOT_FOUND"
-      );
-    }
-    if (!["qris", "va"].includes(String(payment.method))) {
-      throw new AppError(
-        "Metode pembayaran transaksi tidak valid.",
-        409,
-        "PAYMENT_METHOD_MISMATCH"
-      );
-    }
-    if (
-      Number(payment.amount) !== input.amount ||
-      Number(payment.total) !== input.amount
-    ) {
-      throw new AppError(
-        "Nominal notifikasi Midtrans tidak cocok dengan pesanan.",
-        409,
-        "PAYMENT_AMOUNT_MISMATCH"
-      );
-    }
-
-    await tx.query(
-      `update payments set
-         status = case
-           when status in ('verified','refunded') and $2 <> 'refunded' then status
-           when status = 'rejected' and $2 = 'pending' then status
-           else $2
-         end,
-         reference = coalesce($3, reference),
-         verified_at = case when $2 = 'verified' then coalesce(verified_at, now()) else verified_at end,
-         paid_at = case when $2 = 'verified' then coalesce(paid_at, now()) else paid_at end,
-         verified_by = case when $2 = 'verified' then 'midtrans-webhook' else verified_by end
-       where id = $1`,
-      [payment.id, input.status, input.transactionId ?? null]
-    );
-    await recalculatePaymentStatus(tx, String(payment.orderId));
   });
 }
 

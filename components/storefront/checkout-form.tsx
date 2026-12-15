@@ -45,11 +45,9 @@ const paymentMethods: { value: PaymentMethod; title: string }[] = [
 export function CheckoutForm({
   deliveryFee,
   minOrder,
-  midtransEnabled,
 }: {
   deliveryFee: number;
   minOrder: number;
-  midtransEnabled: boolean;
 }) {
   const { items, ready, subtotal, clearCart } = useCart();
   const [name, setName] = useState("");
@@ -210,7 +208,6 @@ export function CheckoutForm({
         total?: number;
         orderPath?: string;
         whatsappUrl?: string;
-        paymentUrl?: string | null;
         status?: string;
         pointsRedeemed?: number;
         pointsToEarn?: number;
@@ -229,10 +226,6 @@ export function CheckoutForm({
         total: data.total ?? total,
       });
       clearCart();
-      if (data.paymentUrl) {
-        window.location.assign(data.paymentUrl);
-        return;
-      }
       setResult({
         orderNumber: data.orderNumber,
         status: data.status ?? "MENUNGGU_KONFIRMASI",
@@ -470,12 +463,11 @@ export function CheckoutForm({
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {paymentMethods.map(({ value, title }) => {
-              const disabled = false;
               return (
                 <label
                   key={value}
                   className={`rounded-xl border p-3 text-center transition ${
-                    disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
+                    "cursor-pointer"
                   } ${
                     paymentMethod === value
                       ? "border-brand-400 bg-brand-50"
@@ -487,7 +479,6 @@ export function CheckoutForm({
                     name="paymentMethod"
                     value={value}
                     checked={paymentMethod === value}
-                    disabled={disabled}
                     onChange={() => setPaymentMethod(value)}
                     className="sr-only"
                   />
@@ -497,11 +488,6 @@ export function CheckoutForm({
               );
             })}
           </div>
-          <p className="hint">
-            {midtransEnabled
-              ? "Pembayaran QRIS dan Virtual Account diproses aman melalui Midtrans."
-              : "Pembayaran QRIS dan Virtual Account belum tersedia. Silakan pilih tunai atau hubungi admin."}
-          </p>
         </section>
 
         <section className="surface p-4 sm:p-5">

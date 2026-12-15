@@ -62,7 +62,7 @@ export const checkoutSchema = z
     name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(80),
     whatsapp: phoneSchema,
     shippingMethod: z.enum(["pickup", "delivery"]),
-    paymentMethod: z.enum(["transfer", "qris", "va", "cash"]),
+    paymentMethod: z.enum(["transfer", "qris", "cash"]),
     address: z.string().trim().max(400).nullable().optional(),
     notes: z.string().trim().max(500).nullable().optional(),
     pointsToRedeem: z.number().int().min(0).max(10_000_000).default(0),

@@ -34,8 +34,8 @@ test("checkout valid untuk pickup tanpa file", () => {
   assert.equal(result.success, true);
 });
 
-test("checkout menerima QRIS dan Virtual Account", () => {
-  for (const paymentMethod of ["qris", "va"] as const) {
+test("checkout menerima QRIS, transfer, dan tunai", () => {
+  for (const paymentMethod of ["qris", "transfer", "cash"] as const) {
     const result = checkoutSchema.safeParse({ ...baseCheckout, paymentMethod });
     assert.equal(result.success, true);
   }

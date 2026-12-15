@@ -67,9 +67,6 @@ export default async function OrderDetailPage({
 
   const settings = await getStoreSettings();
   const items = order.items ?? [];
-  const gatewayPayment = (order.payments ?? []).find(
-    (payment) => payment.status === "pending" && payment.gatewayRedirectUrl
-  );
   const message = buildOrderWhatsAppMessage({ ...order, items }, settings);
   const waUrl = buildWhatsAppLink(settings.whatsapp, message);
   const fileQuery = `order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(token)}`;
