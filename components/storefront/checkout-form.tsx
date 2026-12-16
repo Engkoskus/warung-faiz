@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/components/cart/cart-provider";
 import { saveLastOrder } from "@/lib/orders/last-order";
+import { dpAmountFor, isDpRequired } from "@/lib/orders/dp";
 import { formatIDR } from "@/lib/utils";
 import {
   discountForPoints,
@@ -70,10 +71,11 @@ export function CheckoutForm({
   const [result, setResult] = useState<CheckoutResult | null>(null);
 
   const hasPrinting = items.some((item) => item.kind === "printing");
-  const requiresDp =
-    items.some((item) => item.dpPolicy === "always") ||
-    (items.some((item) => (item.dpPolicy ?? "default") === "default" && item.kind === "printing") &&
-      subtotal >= 100_000);
+  const requiresDp = isDpRequired(items, subtotal);
+  const [paymentPlan, setPaymentPlan] = useState<"dp" | "full">("dp");
+  useEffect(() => {
+    if (requiresDp) setPaymentMethod((m) => (m === "cash" ? "qris" : m));
+  }, [requiresDp]);
   const hasPhysicalItems = items.some(
     (item) => item.kind !== "digital_invitation"
   );
@@ -86,6 +88,8 @@ export function CheckoutForm({
   const pointsDiscount = discountForPoints(pointsToRedeem);
   const pointsToEarn = pointsForSpend(subtotal - pointsDiscount);
   const total = subtotal - pointsDiscount + shippingCost;
+  const dpDue = dpAmountFor(total);
+  const onlineMethod = paymentMethod === "qris" || paymentMethod === "transfer";
 
   if (!ready) {
     return <div className="surface p-8 text-center text-sm text-ink-500">Memuat…</div>;
@@ -183,6 +187,7 @@ export function CheckoutForm({
           whatsapp,
           shippingMethod: effectiveShippingMethod,
           paymentMethod,
+          paymentPlan,
           address: effectiveShippingMethod === "delivery" ? address : null,
           notes: notes.trim() || null,
           pointsToRedeem,
@@ -281,7 +286,7 @@ export function CheckoutForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
+    <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <div className="space-y-4">
         <section className="surface p-4 sm:p-5">
           <h2 className="text-sm font-extrabold uppercase tracking-wide text-ink-500">
@@ -467,11 +472,12 @@ export function CheckoutForm({
           </h2>
           <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {paymentMethods.map(({ value, title }) => {
+              const disabled = requiresDp && value === "cash";
               return (
                 <label
                   key={value}
                   className={`rounded-xl border p-3 text-center transition ${
-                    "cursor-pointer"
+                    disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"
                   } ${
                     paymentMethod === value
                       ? "border-brand-400 bg-brand-50"
@@ -483,6 +489,7 @@ export function CheckoutForm({
                     name="paymentMethod"
                     value={value}
                     checked={paymentMethod === value}
+                    disabled={disabled}
                     onChange={() => setPaymentMethod(value)}
                     className="sr-only"
                   />
@@ -492,6 +499,47 @@ export function CheckoutForm({
               );
             })}
           </div>
+          {requiresDp && (
+            <div className="mt-3 space-y-2 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-xs text-amber-950">
+              <p className="font-extrabold">
+                Pesanan ini wajib DP 50% untuk mulai proses cetak.
+              </p>
+              <p className="leading-relaxed">
+                Tunai tidak tersedia. Pilih QRIS atau Transfer Bank, lalu selesaikan
+                pembayaran di halaman berikutnya.
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ["dp", `Bayar DP 50% (${formatIDR(dpDue)})`],
+                    ["full", `Bayar lunas (${formatIDR(total)})`],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label
+                    key={value}
+                    className={`cursor-pointer rounded-lg border p-2.5 font-bold ${
+                      paymentPlan === value
+                        ? "border-amber-600 bg-white"
+                        : "border-amber-200 bg-amber-50"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="paymentPlan"
+                      value={value}
+                      checked={paymentPlan === value}
+                      onChange={() => setPaymentPlan(value)}
+                      className="sr-only"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              {paymentPlan === "dp" && (
+                <p>Sisa {formatIDR(total - dpDue)} dilunasi saat pesanan diambil atau diantar.</p>
+              )}
+            </div>
+          )}
         </section>
 
         <section className="surface p-4 sm:p-5">
@@ -584,25 +632,6 @@ export function CheckoutForm({
             <dd className="font-extrabold text-brand-700">{formatIDR(total)}</dd>
           </div>
         </dl>
-        {requiresDp && (
-          <div
-            role="status"
-            className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3.5 text-xs text-amber-950 shadow-md"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[0.65rem] font-extrabold uppercase tracking-wide text-white">
-                Wajib DP 50%
-              </span>
-              <p className="font-extrabold">Info Pesanan DP</p>
-            </div>
-            <p className="mt-1.5 leading-relaxed">
-              Pesanan Anda memerlukan{" "}
-              <strong>DP 50% ({formatIDR(Math.ceil(subtotal * 0.5))})</strong>{" "}
-              setelah pesanan dicek dan dikonfirmasi oleh admin. Sisa pembayaran
-              dilunasi saat pesanan diambil atau diantar.
-            </p>
-          </div>
-        )}
         {minOrder > 0 && subtotal < minOrder && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[0.7rem] font-semibold text-amber-800">
             Minimal belanja {formatIDR(minOrder)}.
@@ -620,16 +649,17 @@ export function CheckoutForm({
             </>
           ) : (
             <>
-              {requiresDp
-                ? "Simpan & lanjut WhatsApp (Wajib DP 50%)"
+              {onlineMethod
+                ? "Lanjut ke pembayaran"
                 : "Simpan & lanjut WhatsApp"}{" "}
               <ExternalLink className="h-4 w-4" />
             </>
           )}
         </button>
         <p className="mt-3 text-center text-[0.65rem] leading-relaxed text-ink-400">
-          Pesanan disimpan ke database sebelum WhatsApp dibuka. Status awal
-          menunggu konfirmasi admin.
+          {onlineMethod
+            ? "Pesanan disimpan, lalu Anda diarahkan ke halaman pembayaran."
+            : "Pesanan disimpan ke database sebelum WhatsApp dibuka. Status awal menunggu konfirmasi admin."}
         </p>
       </aside>
     </form>

@@ -120,8 +120,8 @@ export default async function CatalogPage({
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[240px_1fr] lg:items-start">
-        <aside className="surface p-4">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start">
+        <aside className="surface min-w-0 p-4">
           <h2 className="text-xs font-extrabold uppercase tracking-wide text-ink-500">
             Kategori
           </h2>
@@ -155,7 +155,7 @@ export default async function CatalogPage({
           </div>
         </aside>
 
-        <div>
+        <div className="min-w-0">
           <div className="surface flex flex-col gap-2 p-3">
             <form action="/katalog" method="get" className="flex gap-2">
               {kind && <input type="hidden" name="jenis" value={kind} />}

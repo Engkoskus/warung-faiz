@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_ORDER_QUANTITY } from "@/lib/constants";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -97,7 +98,7 @@ export function ProductDetailClient({
   const unitPrice = product.price + (variant?.priceDelta ?? 0);
   const lineTotal = unitPrice * quantity;
   const maxQuantity = Math.floor(
-    Math.min(stock, 99) / Math.max(1, uploads.length)
+    Math.min(stock, MAX_ORDER_QUANTITY) / Math.max(1, uploads.length)
   );
   const printRates = hasCompletePrintRates(variant?.printingPrices)
     ? variant.printingPrices
@@ -189,7 +190,7 @@ export function ProductDetailClient({
       setUploads((current) => [...current, ...uploaded]);
       if (uploaded.length > 0) {
         const nextCount = uploads.length + uploaded.length;
-        const maxCopies = Math.floor(Math.min(stock, 99) / nextCount);
+        const maxCopies = Math.floor(Math.min(stock, MAX_ORDER_QUANTITY) / nextCount);
         setQuantity((current) => Math.min(current, Math.max(1, maxCopies)));
       }
       if (failures.length > 0) {
@@ -481,7 +482,7 @@ export function ProductDetailClient({
                           Math.max(
                             1,
                             Math.floor(
-                              Math.min(isDigitalInvitation ? 1 : item.stock, 99) /
+                              Math.min(isDigitalInvitation ? 1 : item.stock, MAX_ORDER_QUANTITY) /
                                 Math.max(1, uploads.length)
                             )
                           )
@@ -715,7 +716,7 @@ export function ProductDetailClient({
                 </button>
                 <input
                   type="number"
-                  className="w-14 border-x border-ink-100 py-2 text-center text-sm font-bold outline-none"
+                  className="w-20 border-x border-ink-100 py-2 text-center text-sm font-bold outline-none"
                   value={quantity}
                   min={1}
                   max={Math.max(1, maxQuantity)}

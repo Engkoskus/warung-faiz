@@ -148,3 +148,6 @@ export function isFinalStatus(status: OrderStatus): boolean {
 
 export const PWA_THEME_COLOR = "#f97316";
 export const PWA_BACKGROUND_COLOR = "#fffaf5";
+
+/** Batas jumlah per baris pesanan (tetap dibatasi stok produk). */
+export const MAX_ORDER_QUANTITY = 5000;

@@ -49,7 +49,7 @@ const printRateTiersSchema = z.object({
 export const checkoutItemSchema = z.object({
   productId: z.string().trim().min(1).max(80),
   variantId: z.string().trim().max(80).nullable().optional(),
-  quantity: z.number().int().min(1).max(99),
+  quantity: z.number().int().min(1).max(5000),
   note: z.string().trim().max(300).nullable().optional(),
   printingSpec: printingSpecSchema.nullable().optional(),
   printAnalysis: printAnalysisSchema.optional(),
@@ -63,6 +63,7 @@ export const checkoutSchema = z
     whatsapp: phoneSchema,
     shippingMethod: z.enum(["pickup", "delivery"]),
     paymentMethod: z.enum(["transfer", "qris", "cash"]),
+    paymentPlan: z.enum(["dp", "full"]).default("dp"),
     address: z.string().trim().max(400).nullable().optional(),
     notes: z.string().trim().max(500).nullable().optional(),
     pointsToRedeem: z.number().int().min(0).max(10_000_000).default(0),

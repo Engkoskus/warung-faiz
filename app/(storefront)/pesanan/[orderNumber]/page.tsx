@@ -73,8 +73,17 @@ export default async function OrderDetailPage({
   const waUrl = buildWhatsAppLink(settings.whatsapp, message);
   const needsOnlinePayment =
     (order.paymentMethod === "qris" || order.paymentMethod === "transfer") &&
-    order.paymentStatus !== "paid" &&
+    order.paymentStatus === "unpaid" &&
     order.status !== "DIBATALKAN";
+  const pendingPayment = (order.payments ?? []).find(
+    (payment) => payment.status === "pending"
+  );
+  const payNow = pendingPayment?.amount ?? order.total;
+  const isDpPayment = payNow < order.total;
+  const helpUrl = buildWhatsAppLink(
+    settings.whatsapp,
+    `Halo Warung Faiz, saya mau bertanya soal pesanan ${order.orderNumber}.`
+  );
   const hasProof = (order.payments ?? []).some(
     (payment) => Boolean(payment.proofFileId) && payment.status !== "rejected"
   );
@@ -109,7 +118,7 @@ export default async function OrderDetailPage({
         <ReorderButton orderNumber={order.orderNumber} token={token} />
       </div>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="space-y-4">
           <section className="surface overflow-hidden">
             <div className="border-b border-ink-100 bg-brand-50/60 px-4 py-3">
@@ -317,11 +326,33 @@ export default async function OrderDetailPage({
                   <p className="font-extrabold text-ink-900">
                     Panduan Pembayaran
                   </p>
+                  {needsOnlinePayment && (
+                    <dl className="rounded-lg border border-ink-100 bg-white p-2.5 text-[0.72rem]">
+                      <div className="flex justify-between">
+                        <dt className="text-ink-500">Total pesanan</dt>
+                        <dd className="font-bold text-ink-900">{formatIDR(order.total)}</dd>
+                      </div>
+                      <div className="mt-1 flex justify-between">
+                        <dt className="font-bold text-ink-800">
+                          {isDpPayment ? "Bayar sekarang (DP 50%)" : "Bayar sekarang"}
+                        </dt>
+                        <dd className="font-extrabold text-brand-700">{formatIDR(payNow)}</dd>
+                      </div>
+                      {isDpPayment && (
+                        <div className="mt-1 flex justify-between">
+                          <dt className="text-ink-500">Sisa saat ambil/antar</dt>
+                          <dd className="font-bold text-ink-900">
+                            {formatIDR(order.total - payNow)}
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  )}
                   {qrisImageUrl && order.paymentMethod === "qris" ? (
                     <QrisPayment
                       imageUrl={qrisImageUrl}
-                      amount={order.total}
-                      amountLabel={formatIDR(order.total)}
+                      amount={payNow}
+                      amountLabel={formatIDR(payNow)}
                       orderNumber={order.orderNumber}
                       bank={
                         settings.bankAccountNumber
@@ -374,9 +405,15 @@ export default async function OrderDetailPage({
                   )}
                   <p className="text-[0.68rem] leading-relaxed text-ink-600">
                     {needsOnlinePayment
-                      ? `Bayar tepat ${formatIDR(order.total)}, lalu unggah bukti pembayaran di bawah. Tombol hubungi admin aktif setelah bukti terkirim.`
+                      ? `Bayar tepat ${formatIDR(payNow)}, lalu unggah bukti pembayaran di bawah. Tombol hubungi admin aktif setelah bukti terkirim.`
                       : "Setelah melakukan transfer atau scan QRIS, kirimkan bukti pembayaran ke WhatsApp admin melalui tombol di bawah."}
                   </p>
+                  {needsOnlinePayment && !hasProof && (
+                    <p className="rounded-lg bg-amber-50 px-2.5 py-2 text-[0.68rem] font-semibold text-amber-800">
+                      Batas pembayaran 24 jam sejak pesanan dibuat. Pesanan yang
+                      belum dibayar akan dibatalkan otomatis.
+                    </p>
+                  )}
                   {needsOnlinePayment && (
                     <PaymentProofForm
                       orderNumber={order.orderNumber}
@@ -414,6 +451,14 @@ export default async function OrderDetailPage({
                 <p className="mt-2 text-center text-[0.65rem] font-semibold text-amber-700">
                   Selesaikan pembayaran dan unggah bukti terlebih dahulu.
                 </p>
+                <a
+                  href={helpUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 block text-center text-[0.68rem] font-bold text-brand-700 underline"
+                >
+                  Ada kendala? Tanya admin
+                </a>
               </>
             ) : (
               <a

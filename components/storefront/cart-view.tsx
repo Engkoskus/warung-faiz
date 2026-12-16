@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_ORDER_QUANTITY } from "@/lib/constants";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -65,7 +66,7 @@ export function CartView({
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
       <div className="space-y-3">
         {items.map((item) => {
           const image = safeImageUrl(item.imageUrl);
@@ -169,10 +170,10 @@ export function CartView({
                       </button>
                       <input
                         type="number"
-                        className="w-12 border-x border-ink-100 py-2 text-center text-sm font-bold outline-none"
+                        className="w-16 border-x border-ink-100 py-2 text-center text-sm font-bold outline-none"
                         value={item.quantity}
                         min={1}
-                        max={Math.max(1, Math.min(item.stock, 99))}
+                        max={Math.max(1, Math.min(item.stock, MAX_ORDER_QUANTITY))}
                         onChange={(e) =>
                           setQuantity(item.key, Number(e.target.value))
                         }
@@ -181,7 +182,7 @@ export function CartView({
                         type="button"
                         className="flex h-10 w-10 items-center justify-center text-ink-600 transition active:scale-90 disabled:opacity-40"
                         onClick={() => setQuantity(item.key, item.quantity + 1)}
-                        disabled={item.quantity >= Math.min(item.stock, 99)}
+                        disabled={item.quantity >= Math.min(item.stock, MAX_ORDER_QUANTITY)}
                         aria-label="Tambah jumlah"
                       >
                         <Plus className="h-4 w-4" />

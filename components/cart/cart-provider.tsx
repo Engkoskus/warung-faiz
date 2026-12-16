@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_ORDER_QUANTITY } from "@/lib/constants";
 import {
   createContext,
   useCallback,
@@ -140,7 +141,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           const nextQty = Math.min(
             existing.quantity + item.quantity,
             item.stock,
-            99
+            MAX_ORDER_QUANTITY
           );
           if (nextQty === existing.quantity) {
             showToast("Jumlah di keranjang sudah mencapai batas stok.", "error");
@@ -160,7 +161,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             quantity:
               item.kind === "digital_invitation"
                 ? 1
-                : Math.min(item.quantity, item.stock, 99),
+                : Math.min(item.quantity, item.stock, MAX_ORDER_QUANTITY),
           },
         ];
       });
@@ -181,7 +182,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       current.map((line) => {
         if (line.key !== key) return line;
         if (line.kind === "digital_invitation") return { ...line, quantity: 1 };
-        const next = Math.max(1, Math.min(Math.floor(quantity), line.stock, 99));
+        const next = Math.max(1, Math.min(Math.floor(quantity), line.stock, MAX_ORDER_QUANTITY));
         return { ...line, quantity: next };
       })
     );

@@ -21,6 +21,7 @@ import {
   hasCompletePrintRates,
 } from "@/lib/printing/pricing";
 import { normalizeWhatsapp } from "@/lib/utils";
+import { dpAmountFor, isDpRequired, type DpPolicy } from "@/lib/orders/dp";
 import {
   discountForPoints,
   maxRedeemablePoints,
@@ -301,6 +302,7 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
     const lines: ResolvedLine[] = [];
     const seenUploads = new Set<string>();
     const reservedStock = new Map<string, number>();
+    const dpLines: { kind: string; dpPolicy: DpPolicy }[] = [];
 
     for (const item of input.items) {
       const productRows = await tx.query<Row>(
@@ -503,6 +505,15 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
             }
           : {};
 
+      {
+        const meta = parseJsonValue(product.metadata);
+        const policy =
+          meta && typeof meta === "object" ? (meta as Row).dpPolicy : undefined;
+        dpLines.push({
+          kind: String(product.kind),
+          dpPolicy: policy === "always" || policy === "none" ? policy : "default",
+        });
+      }
       lines.push({
         productId: String(product.id),
         productName: String(product.name),
@@ -608,6 +619,17 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
     const shippingCost = shippingMethod === "delivery" ? deliveryFee : 0;
     const total = netSubtotal + shippingCost;
 
+    const dpRequired = isDpRequired(dpLines, subtotal);
+    if (dpRequired && input.paymentMethod === "cash") {
+      throw new AppError(
+        "Pesanan ini wajib DP. Pilih pembayaran QRIS atau Transfer Bank.",
+        422,
+        "DP_REQUIRES_ONLINE_PAYMENT"
+      );
+    }
+    const amountDueNow =
+      dpRequired && input.paymentPlan !== "full" ? dpAmountFor(total) : total;
+
     let orderNumber = generateOrderNumber();
     for (let attempt = 0; attempt < 12; attempt += 1) {
       const exists = await tx.query<{ id: string }>(
@@ -666,6 +688,25 @@ export async function createOrder(input: CheckoutInput): Promise<CreatedOrderRes
         now,
       ]
     );
+
+    if (
+      (input.paymentMethod === "qris" || input.paymentMethod === "transfer") &&
+      amountDueNow > 0
+    ) {
+      await tx.query(
+        `insert into payments (id, order_id, amount, method, status, notes)
+         values ($1,$2,$3,$4,'pending',$5)`,
+        [
+          randomUUID(),
+          orderId,
+          amountDueNow,
+          input.paymentMethod,
+          dpRequired && amountDueNow < total
+            ? "DP 50% — menunggu bukti pembayaran"
+            : "Pembayaran penuh — menunggu bukti pembayaran",
+        ]
+      );
+    }
 
     if (pointsToRedeem > 0) {
       const updatedCustomer = await tx.query<{ id: string }>(
@@ -1330,4 +1371,56 @@ export async function submitPaymentProof(
       );
     }
   });
+}
+
+export const UNPAID_ORDER_TTL_HOURS = 24;
+
+/**
+ * Batalkan otomatis pesanan QRIS/Transfer yang belum dibayar dan belum
+ * mengunggah bukti setelah batas waktu. Stok dikembalikan lewat
+ * updateOrderStatus.
+ */
+export async function expireUnpaidOrders(): Promise<{
+  cancelled: string[];
+  failed: string[];
+}> {
+  const sql = await getSql();
+  const rows = await sql.query<{ id: string; orderNumber: string }>(
+    `select o.id, o.order_number
+     from orders o
+     where o.payment_method in ('qris', 'transfer')
+       and o.payment_status = 'unpaid'
+       and o.status <> 'DIBATALKAN'
+       and o.created_at < now() - make_interval(hours => $1::int)
+       and not exists (
+         select 1 from payments p
+         where p.order_id = o.id
+           and (p.proof_file_id is not null or p.status = 'verified')
+       )
+     order by o.created_at asc
+     limit 100`,
+    [UNPAID_ORDER_TTL_HOURS]
+  );
+  const cancelled: string[] = [];
+  const failed: string[] = [];
+  for (const row of rows) {
+    try {
+      await updateOrderStatus(
+        row.id,
+        "DIBATALKAN",
+        "sistem",
+        `Dibatalkan otomatis: belum dibayar dalam ${UNPAID_ORDER_TTL_HOURS} jam.`
+      );
+      await sql.query(
+        `update payments set status = 'rejected'
+         where order_id = $1 and status = 'pending'`,
+        [row.id]
+      );
+      cancelled.push(row.orderNumber);
+    } catch (error) {
+      console.error("[cron/expire] gagal membatalkan", row.orderNumber, error);
+      failed.push(row.orderNumber);
+    }
+  }
+  return { cancelled, failed };
 }
